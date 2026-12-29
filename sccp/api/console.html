@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Green Corridor Console</title>
+<style>
+:root{
+  --bg:#10202c; --panel:#17293a; --panel2:#1d3246; --line:#2b4358; --ink:#e8eff5; --mute:#8fa6b8;
+  --sky:#55c2ff; --go:#3fd68a; --amb:#f4b73f; --stop:#f0675d; --plan:#9fb4c6;
+  --r:6px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font:inherit;color:inherit}
+header{height:46px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:650;letter-spacing:.2px}
+header .sp{flex:1}
+header label{color:var(--mute);font-size:12px}
+#who{width:150px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:5px 8px}
+#who.need{border-color:var(--stop);box-shadow:0 0 0 2px #f0675d44}
+header a{color:var(--sky);text-decoration:none;font-size:13px}
+#clock{font-size:15px;font-weight:600;min-width:74px;text-align:right}
+main{display:grid;grid-template-columns:392px 1fr;height:calc(100% - 46px)}
+aside{overflow:auto;border-right:1px solid var(--line);background:var(--panel)}
+.pane{display:grid;grid-template-rows:1fr 232px;min-width:0;min-height:0}
+#mapwrap{position:relative;min-height:0}
+canvas{display:block;width:100%;height:100%}
+#bottom{border-top:1px solid var(--line);background:var(--panel);position:relative;min-height:0}
+section{padding:12px 14px;border-bottom:1px solid var(--line)}
+h2{font-size:12px;margin:0 0 8px;color:var(--mute);font-weight:600;letter-spacing:.3px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:6px 11px;cursor:pointer}
+.btn:hover{border-color:var(--sky)}
+.btn.pri{background:#1b6f9c;border-color:#2a8cc0}
+.btn.pri:hover{background:#2282b5}
+.btn.go{background:#1f7a4f;border-color:#2c9a65}
+.btn.stop{background:#8a2f29;border-color:#b0423b}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:3px 8px;font-size:12px}
+a.btn{color:var(--ink);display:inline-block}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input[type=text],input[type=number],select{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;min-width:0}
+input[type=text].w,select.w{width:100%}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:9px 10px;margin-bottom:8px;cursor:pointer;background:var(--panel2)}
+.card.sel{border-color:var(--sky);box-shadow:inset 3px 0 0 var(--sky)}
+.card .t{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.card .m{color:var(--mute);font-size:12px;margin-top:2px}
+.chip{display:inline-block;font-size:11px;padding:1px 7px;border-radius:9px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.chip.draft{color:var(--plan)} .chip.previewed{color:#b79cf5;border-color:#5a4a8c}
+.chip.approved{color:var(--sky);border-color:#27607f} .chip.published{color:#eaf3fa;border-color:#7d93a5}
+.chip.retired{color:var(--mute)}
+.chip.t{color:var(--amb);border-color:#7c6122}.chip.p{color:var(--sky);border-color:#27607f}.chip.g{color:var(--stop);border-color:#7d332e}
+.steps{display:flex;gap:4px;margin:2px 0 10px}
+.steps div{flex:1;text-align:center;font-size:11px;padding:4px 0;border-radius:4px;background:var(--bg);color:var(--mute);border-bottom:2px solid var(--line)}
+.steps div.on{color:var(--ink);border-color:var(--sky)} .steps div.done{color:var(--go);border-color:#216b49}
+.dirrow{background:var(--bg);border:1px solid var(--line);border-radius:var(--r);padding:8px;margin-bottom:8px}
+.dirrow .lab{font-weight:600;margin-bottom:6px}
+.note{color:var(--mute);font-size:12px}
+.err{color:var(--stop);font-size:12.5px;margin-top:6px}
+.bar{height:10px;border-radius:3px;margin:3px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;color:var(--mute);font-weight:500;padding:3px 4px;border-bottom:1px solid var(--line)}
+td{padding:3px 4px;border-bottom:1px solid #223648;vertical-align:top}
+td.n{text-align:right}
+.big{font-size:19px;font-weight:650}
+.neg{color:var(--stop)} .pos{color:var(--go)}
+#toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line);
+  padding:8px 14px;border-radius:var(--r);z-index:9;display:none;max-width:560px;box-shadow:0 8px 24px #0008}
+#toast.err{border-color:var(--stop)} #toast.ok{border-color:var(--go)}
+#hud{position:absolute;left:12px;top:12px;background:#10202ccc;border:1px solid var(--line);border-radius:var(--r);padding:7px 10px;max-width:360px}
+#legend{position:absolute;right:12px;top:12px;background:#10202ccc;border:1px solid var(--line);border-radius:var(--r);padding:7px 10px;font-size:12px}
+#legend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+#tip{position:absolute;pointer-events:none;background:#0a141c;border:1px solid var(--line);border-radius:var(--r);padding:5px 8px;font-size:12px;display:none;z-index:3;max-width:280px}
+#scrub{position:absolute;left:12px;right:12px;bottom:8px;display:flex;gap:10px;align-items:center}
+#scrub input{flex:1}
+#tsdTitle{position:absolute;left:12px;top:6px;font-size:12px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--sky);font-size:12.5px;margin:6px 0}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<header>
+  <h1>Green Corridor Console</h1>
+  <span class="note">Signal control plane</span>
+  <span class="sp"></span>
+  <label for="who">You</label><input id="who" type="text" placeholder="your name" autocomplete="off">
+  <a href="/app" target="_blank">Commuter app</a>
+  <a href="/" target="_blank">Fleet board</a>
+  <a href="/setup">Setup</a>
+  <span id="clock">--:--:--</span>
+</header>
+<main>
+<aside>
+  <section>
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">CORRIDORS</h2>
+      <button class="btn pri sm" id="newBtn">New corridor</button></div>
+    <div id="list" style="margin-top:10px"></div>
+  </section>
+  <section id="newPanel" style="display:none"></section>
+  <div id="detail"></div>
+</aside>
+<div class="pane">
+  <div id="mapwrap"><canvas id="map"></canvas>
+    <div id="hud" style="display:none"></div>
+    <div id="legend">
+      <div><i style="background:var(--go)"></i>green</div>
+      <div><i style="background:var(--amb)"></i>amber</div>
+      <div><i style="background:var(--stop)"></i>red</div>
+      <div><i style="background:#fff;box-shadow:0 0 0 3px #3fd68a"></i>held green</div>
+    </div>
+    <div id="tip"></div>
+  </div>
+  <div id="bottom"><div id="tsdTitle"></div><canvas id="tsd"></canvas>
+    <div id="scrub"><button class="btn sm" id="liveBtn">Live</button><button class="btn sm" id="nextBtn">Next window</button>
+      <input id="scrubber" type="range" min="18000" max="79200" step="60" value="28800">
+      <span class="note" id="scrubLab"></span></div>
+  </div>
+</div>
+</main>
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const hh = s => { s=((s%86400)+86400)%86400; return String(Math.floor(s/3600)).padStart(2,"0")+":"+String(Math.floor(s%3600/60)).padStart(2,"0"); };
+const hhs = s => hh(s)+":"+String(Math.floor(s%60)).padStart(2,"0");
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// ------------------------------------------------------------------ state
+const S = { list:[], D:{}, sel:null, dir:1, mode:null, draft:null, pick:{a:null,b:null},
+  maxHold:900, live:true, tOff:0, t:0, view:null, base:[], base2:[], hover:null, dirty:true };
+$("#who").value = localStorage.getItem("who")||"";
+$("#who").addEventListener("input",e=>{localStorage.setItem("who",e.target.value);e.target.classList.remove("need");});
+function who(){ const v=$("#who").value.trim(); if(!v){const w=$("#who");w.classList.add("need");w.focus();toast("Enter your name first. It goes in the audit log.","err");return null;} return v; }
+
+let tt; function toast(m,k="ok"){const t=$("#toast");t.textContent=m;t.className=k==="err"?"err":"ok";t.style.display="block";clearTimeout(tt);tt=setTimeout(()=>t.style.display="none",k==="err"?7000:3200);}
+async function api(path,method="GET",body){
+  const r=await fetch(path,{method,headers:body?{"Content-Type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  let j=null; try{j=await r.json();}catch(e){}
+  if(!r.ok){ let m=j&&j.detail; if(Array.isArray(m)) m=m.map(x=>x.msg).join("; "); throw new Error(m||("Request failed ("+r.status+")")); }
+  return j;
+}
+async function act(fn){ try{ return await fn(); }catch(e){ toast(e.message,"err"); } }
+
+// ------------------------------------------------------------------ clock
+function nowS(){ return S.live ? (S.serverNow + (performance.now()-S.serverAt)/1000) : S.t; }
+function tick(){
+  const t=nowS(); S.t=t;
+  $("#clock").textContent=hhs(t);
+  if(!S.live) $("#clock").style.color="var(--amb)"; else $("#clock").style.color="";
+  $("#scrubber").value=Math.min(79200,Math.max(18000,t));
+  $("#scrubLab").textContent=S.live?"live":"demo time";
+  S.dirty=true;
+}
+setInterval(tick,1000);
+$("#scrubber").addEventListener("input",e=>{S.live=false;S.t=+e.target.value;tick();});
+$("#liveBtn").onclick=()=>{S.live=true;tick();};
+$("#nextBtn").onclick=()=>{ const d=S.sel&&S.D[S.sel]; if(!d||!d.schedule.length){toast("Select a corridor with a schedule first.","err");return;}
+  const all=[]; d.schedule.forEach(s=>s.opens.forEach(o=>{const [a,b]=o.split(":").map(Number);all.push(a*3600+b*60);}));
+  all.sort((x,y)=>x-y); const t=S.live?nowS():S.t; const nx=all.find(o=>o>t+30)??all[0];
+  S.live=false; S.t=nx+60; tick(); drawTSD(); };
+
+// ------------------------------------------------------------------ data
+async function loadList(){
+  const j=await api("/ops/corridors");
+  S.list=j.corridors; S.maxHold=j.max_hold_s;
+  S.serverNow=j.now_s; S.serverAt=performance.now();
+  await Promise.all(S.list.map(c=>loadDetail(c.id,false)));
+  renderList(); renderDetail(); drawTSD(); S.dirty=true;
+}
+async function loadDetail(id,render=true){
+  const d=await api("/ops/corridors/"+encodeURIComponent(id));
+  S.D[id]=d; const i=S.list.findIndex(x=>x.id===id); if(i>=0) S.list[i]=d;
+  if(render){renderList();renderDetail();drawTSD();S.dirty=true;}
+  return d;
+}
+function labels(d){ const m=d.name.split(/ to /i); return m.length===2?[m[0]+" → "+m[1], m[1]+" → "+m[0]]:["Forward","Reverse"]; }
+
+// ------------------------------------------------------------------ list
+function renderList(){
+  $("#list").innerHTML=S.list.map(c=>{
+    const net=c.net_veh_h_per_day, nets=Object.keys(net||{}).length?Object.values(net).reduce((a,b)=>a+b,0):null;
+    return `<div class="card ${S.sel===c.id?"sel":""}" data-id="${esc(c.id)}">
+      <div class="t"><span>${esc(c.name)}</span><span class="chip ${c.status}">${c.status}</span></div>
+      <div class="m">${(c.length_m/1000).toFixed(1)} km · ${c.signals} signals${c.demo?" · demo":""}${nets!=null?` · net ${nets>0?"+":""}${Math.round(nets).toLocaleString()} veh-h/day`:""}</div></div>`;}).join("")
+    || `<div class="note">No corridors yet. Choose New corridor and click a start and an end on the map.</div>`;
+  document.querySelectorAll("#list .card").forEach(el=>el.onclick=()=>select(el.dataset.id));
+}
+function select(id){ S.sel=id; S.mode=null; S.draft=null; S.pick={a:null,b:null}; $("#newPanel").style.display="none";
+  const d=S.D[id]; if(d) fitTo(d.path); renderList(); renderDetail(); drawTSD(); S.dirty=true; }
+
+// ------------------------------------------------------------------ new corridor
+$("#newBtn").onclick=()=>{ S.sel=null; S.mode="a"; S.draft=null; S.pick={a:null,b:null}; renderList(); renderDetail(); drawTSD();
+  const p=$("#newPanel"); p.style.display="block"; renderNew(); S.dirty=true; };
+function renderNew(){
+  const p=$("#newPanel"), dr=S.draft;
+  let h=`<h2>NEW CORRIDOR</h2>`;
+  if(!dr){
+    h+=`<div class="note">${S.mode==="a"?"Click the start on the map.":S.mode==="b"?"Now click the end.":""}
+      The system routes between them on the major roads and lists the signals on the way.</div>
+      <div class="row" style="margin-top:8px"><button class="btn sm" id="nCancel">Cancel</button></div>`;
+  } else {
+    const s=dr.summary;
+    h+=`<div class="big">${(dr.length_m/1000).toFixed(1)} km · ${s.signals} signals</div>
+      <div class="note">Median gap ${s.median_gap_m} m, longest ${(s.max_gap_m/1000).toFixed(1)} km.
+      ${s.turns?`<span class="chip t">${s.turns} turn${s.turns>1?"s":""}</span> `:""}${s.pedestrian?`<span class="chip g">${s.pedestrian} pedestrian crossing${s.pedestrian>1?"s":""}</span>`:""}</div>
+      <div style="margin:10px 0 6px"><input class="w" type="text" id="nName" placeholder="Corridor name" value="${esc(dr.name||"")}"></div>
+      <div class="row"><button class="btn pri" id="nSave">Save as draft</button><button class="btn" id="nRedo">Pick again</button><button class="btn" id="nCancel">Cancel</button></div>
+      ${sigTable(dr.signals)}`;
+  }
+  p.innerHTML=h;
+  const c=$("#nCancel"); if(c) c.onclick=()=>{S.mode=null;S.draft=null;S.pick={a:null,b:null};p.style.display="none";S.dirty=true;};
+  const r=$("#nRedo"); if(r) r.onclick=()=>{S.draft=null;S.pick={a:null,b:null};S.mode="a";renderNew();S.dirty=true;};
+  const sv=$("#nSave"); if(sv) sv.onclick=()=>act(async()=>{
+    const u=who(); if(!u) return;
+    const name=$("#nName").value.trim()||"Corridor "+(S.list.length+1);
+    const r=await api("/ops/corridors","POST",{name,author:u,start:{lat:S.pick.a[0],lon:S.pick.a[1]},end:{lat:S.pick.b[0],lon:S.pick.b[1]}});
+    S.mode=null;S.draft=null;S.pick={a:null,b:null};$("#newPanel").style.display="none";
+    await loadList(); select(r.id); toast("Saved as draft. Add a schedule next.");
+  });
+}
+async function routeNow(){
+  await act(async()=>{
+    const r=await api("/ops/route","POST",{start:{lat:S.pick.a[0],lon:S.pick.a[1]},end:{lat:S.pick.b[0],lon:S.pick.b[1]}});
+    S.draft=r; S.mode=null; fitTo(r.path); renderNew(); S.dirty=true;
+  });
+  if(!S.draft){S.pick={a:null,b:null};S.mode="a";renderNew();S.dirty=true;}
+}
+function sigTable(sg){
+  const rows=sg.map((s,i)=>{
+    const tags=[]; if(s.turn==="left"||s.turn==="right") tags.push(`<span class="chip t" title="${esc(s.flags.join("; "))}">${s.turn} turn</span>`);
+    else if(s.turn==="bend") tags.push(`<span class="chip t" title="${esc(s.flags.join("; "))}">bend</span>`);
+    if(s.crossing) tags.push(`<span class="chip g" title="walkers wait the whole window">ped.</span>`);
+    if(s.gap_m>1500) tags.push(`<span class="chip p">long gap</span>`);
+    return `<tr><td class="n">${i+1}</td><td>${esc(s.name)}</td><td class="n">${(s.along_m/1000).toFixed(1)}</td><td>${tags.join(" ")}</td></tr>`;}).join("");
+  return `<details><summary>Signals on this path (${sg.length})</summary><table><tr><th></th><th>Signal</th><th class="n">km</th><th>Flags</th></tr>${rows}</table>
+   <div class="note" style="margin-top:6px">Signal positions come from OpenStreetMap and are incomplete. Check them against the traffic police inventory before approving.</div></details>`;
+}
+
+// ------------------------------------------------------------------ detail panel
+function stepper(d){
+  const order=["draft","previewed","approved","published"], i=order.indexOf(d.status);
+  const names=["Schedule","Preview","Approve","Publish"];
+  return `<div class="steps">${names.map((n,k)=>`<div class="${k<=i-0&&d.status!=="draft"&&k<i?"done":k===i||(d.status==="draft"&&k===0)?"on":""}">${n}</div>`).join("")}</div>`;
+}
+function renderDetail(){
+  const el=$("#detail"); const d=S.sel&&S.D[S.sel];
+  if(!d){ el.innerHTML=S.mode?"":`<section><div class="note">Select a corridor, or create one.</div></section>`; return; }
+  const [f,b]=labels(d), L=[f,b], sch={};
+  d.schedule.forEach(s=>sch[s.direction]=s);
+  const locked=d.status==="published"||d.status==="retired";
+  let h=`<section><div class="row" style="justify-content:space-between"><div class="big">${esc(d.name)}</div><span class="chip ${d.status}">${d.status}</span></div>
+    <div class="note">${(d.length_m/1000).toFixed(1)} km · ${d.signals} signals · drafted by ${esc(d.author)}${d.approver?` · approved by ${esc(d.approver)}`:""}${d.demo?" · demo schedule, not approved by any authority":""}</div>
+    ${stepper(d)}</section>`;
+  // schedule
+  h+=`<section><h2>1 · SCHEDULE</h2>`;
+  [1,-1].forEach((dir,k)=>{ const s=sch[dir];
+    h+=`<div class="dirrow" data-dir="${dir}"><div class="lab">${esc(L[k])}</div>
+      <input type="text" class="opens w" style="margin-bottom:6px" placeholder="Opening times, e.g. 07:30, 08:30" value="${s?s.opens.join(", "):""}" ${locked?"disabled":""}>
+      <div class="row"><span class="note">Hold</span><input type="number" class="len" style="width:62px" min="1" max="${Math.floor(S.maxHold/60)}" step="1" value="${s?Math.round(s.length_s/60):10}" ${locked?"disabled":""}><span class="note">min</span>
+      <input type="number" class="spd" style="width:58px" min="10" max="60" value="${s?s.design_speed_kmph:35}" ${locked?"disabled":""}><span class="note">km/h</span></div>
+      ${locked?"":`<div class="row" style="margin-top:6px"><button class="btn sm sv">Save</button><button class="btn sm cl" ${s?"":"disabled"}>Remove</button></div>`}
+      <div class="err" id="e${dir>0?"p":"n"}"></div></div>`;});
+  h+=`<div class="note">Each window is held green at every signal, opening later down the road by the travel time. Longest hold: ${Math.floor(S.maxHold/60)} min. Windows need a 5 min gap between them so side streets can clear.</div></section>`;
+  // preview
+  const tabs=Object.keys(d.result||{});
+  h+=`<section><h2>2 · COST TO SIDE STREETS</h2>`;
+  if(!locked) h+=`<div class="row"><span class="note">Main road</span><input type="number" id="mv" style="width:70px" value="${d.assump?d.assump.main:1800}" min="100" max="6000" step="100"><span class="note">veh/h</span>
+    <span class="note">Side street</span><input type="number" id="cv" style="width:62px" value="450" min="0" max="3000" step="50"><span class="note">veh/h</span>
+    <button class="btn sm pri" id="runPrev" ${d.schedule.length?"":"disabled"}>Run preview</button></div>`;
+  h+=previewHTML(d);
+  if(d.has_replay) h+=`<div style="margin-top:10px"><a class="btn" href="/compare?c=${encodeURIComponent(d.id)}" target="_blank">Watch it: normal flow and green corridor</a>
+    <div class="note" style="margin-top:4px">A SUMO run of this corridor with mixed traffic, played side by side.</div></div>`;
+  h+=`</section>`;
+  // approve
+  h+=`<section><h2>3 · APPROVE AND PUBLISH</h2>`;
+  if(d.status==="previewed") h+=`<div class="note">Approval needs a different person from the author (${esc(d.author)}). Enter your name in the box at the top, then approve.</div>
+     <div class="row" style="margin-top:8px"><button class="btn go" id="approve">Approve as me</button></div>`;
+  else if(d.status==="approved") h+=`<div class="note">Approved by ${esc(d.approver)}. Publishing rolls plans to the signals and opens the windows to the commuter app.</div>
+     <div class="row" style="margin-top:8px"><button class="btn go" id="publish">Publish</button></div>`;
+  else if(d.status==="published") h+=`<div class="note">Live. Commuters see these windows in the app.</div>
+     <div class="row" style="margin-top:8px"><a class="btn" href="/app?site=${encodeURIComponent(d.id)}" target="_blank" style="text-decoration:none">Open in commuter app</a><button class="btn stop sm" id="retire">Retire</button></div>`;
+  else if(d.status==="retired") h+=`<div class="note">Retired.</div>`;
+  else h+=`<div class="note">Add a schedule and run the preview first. An approval has to be about numbers the approver has seen.</div>`;
+  h+=`</section>`;
+  // start now
+  if(d.status!=="retired") h+=`<section><h2>START A GREEN CORRIDOR NOW</h2>
+    <div class="note">For an ambulance, a VIP movement or an incident. Opens in 1 minute and holds the corridor green for the time you set. It is audited and ends on its own.</div>
+    <div class="row" style="margin-top:8px"><select id="odDir"><option value="1">${esc(f)}</option><option value="-1">${esc(b)}</option></select>
+    <input type="number" id="odLen" style="width:62px" min="1" max="${Math.floor(S.maxHold/60)}" value="10"><span class="note">min</span></div>
+    <div style="margin:8px 0"><input type="text" class="w" id="odWhy" placeholder="Reason, e.g. ambulance KA-01 to Victoria Hospital"></div>
+    <div class="row"><button class="btn stop" id="odGo">Start now</button></div>
+    <div id="odList">${d.ondemand.filter(o=>o.status==="active").map(o=>`<div class="note" style="margin-top:8px">Running: ${esc(o.reason)}, ${hhs(o.start_s)}, ${Math.round(o.length_s/60)} min, by ${esc(o.requested_by)} <button class="btn sm" data-cancel="${o.id}">Cancel</button></div>`).join("")}</div></section>`;
+  h+=`<section><details><summary>Signals on this corridor</summary>${sigTable(d.junctions)}</details>
+     <details><summary>Audit log</summary><div id="aud" class="note">loading…</div></details></section>`;
+  el.innerHTML=h; wireDetail(d);
+}
+function previewHTML(d){
+  const ks=Object.keys(d.result||{}); if(!ks.length) return `<div class="note" style="margin-top:8px">Not run yet. The preview runs the same window with and without the hold and reports who gains and who pays.</div>`;
+  const k=ks.includes(String(S.dir))?String(S.dir):ks[0], r=d.result[k], L=labels(d);
+  const pd=r.per_day, mx=Math.max(pd.main_saved_veh_h,pd.cross_lost_veh_h,1);
+  const be=breakEven(r.sensitivity);
+  const sens=r.sensitivity.map(s=>`<td class="n ${s.net_veh_h_per_day>=0?"pos":"neg"}">${s.net_veh_h_per_day>0?"+":""}${Math.round(s.net_veh_h_per_day).toLocaleString()}</td>`).join("");
+  return `<div class="row" style="margin:8px 0">${ks.map(x=>`<button class="btn sm ${x===k?"pri":""}" data-pdir="${x}">${esc(L[x==="1"?0:1])}</button>`).join("")}</div>
+   <div class="note">Vehicle-hours of delay per day (${r.windows_per_day} windows)</div>
+   <div>Main road saves <b class="pos">${Math.round(pd.main_saved_veh_h).toLocaleString()}</b></div>
+   <div class="bar" style="width:${100*pd.main_saved_veh_h/mx}%;background:var(--go)"></div>
+   <div>Side streets lose <b class="neg">${Math.round(pd.cross_lost_veh_h).toLocaleString()}</b></div>
+   <div class="bar" style="width:${100*pd.cross_lost_veh_h/mx}%;background:var(--stop)"></div>
+   <div style="margin:6px 0">A through trip of ${(r.probe.length_m/1000).toFixed(1)} km: <b>${(r.probe.normal_s/60).toFixed(0)} min</b> normally, <b>${(r.probe.with_hold_s/60).toFixed(0)} min</b> in the window.</div>
+   <div>Worst side street: <b>${esc(r.worst_junction.name)}</b> builds a queue of ${r.worst_junction.peak_queue_veh} vehicles and needs ${Math.round(r.worst_junction.clear_s/60)} min to clear after the window.</div>
+   <div class="note" style="margin-top:8px">Net vehicle-hours per day, by main-road demand</div>
+   <table><tr>${r.sensitivity.map(s=>`<th class="n">${s.main_vph} veh/h</th>`).join("")}</tr><tr>${sens}</tr></table>
+   <div class="note">${be?`Breaks even near ${be} veh/h on the main road.`:r.sensitivity.every(s=>s.net_veh_h_per_day<0)?"Does not pay off at any of these demand levels.":"Pays off at every one of these demand levels."} Above about 2000 veh/h the normal queue grows without limit in this model, so read that column as an upper bound.</div>
+   <details><summary>By signal</summary><table><tr><th>Signal</th><th class="n">Peak q</th><th class="n">Clears</th></tr>${r.junctions.map(j=>`<tr><td>${esc(j.name)}</td><td class="n">${j.cross_peak_queue_veh}</td><td class="n">${Math.round(j.cross_clear_s/60)} min</td></tr>`).join("")}</table></details>
+   <div class="note" style="margin-top:6px">${esc(r.assumptions.model)}. Demand is ${r.assumptions.main_vph} (main) and ${r.assumptions.cross_vph} (side) veh/h, not counts. Not modelled: ${r.assumptions.not_modelled.join(", ")}.</div>`;
+}
+function breakEven(s){ for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i]; if(a.net_veh_h_per_day<0&&b.net_veh_h_per_day>=0){const f=-a.net_veh_h_per_day/(b.net_veh_h_per_day-a.net_veh_h_per_day);return Math.round((a.main_vph+f*(b.main_vph-a.main_vph))/50)*50;}} return null; }
+
+function wireDetail(d){
+  document.querySelectorAll(".dirrow").forEach(row=>{
+    const dir=+row.dataset.dir, err=row.querySelector(".err");
+    const sv=row.querySelector(".sv"); if(sv) sv.onclick=()=>act(async()=>{
+      err.textContent=""; const u=who(); if(!u) return;
+      const opens=row.querySelector(".opens").value.split(/[,\s]+/).filter(Boolean);
+      if(!opens.length){err.textContent="Enter at least one opening time, like 07:30.";return;}
+      try{ await api(`/ops/corridors/${d.id}/schedule`,"PUT",{actor:u,direction:dir,opens,length_s:+row.querySelector(".len").value*60,design_speed_kmph:+row.querySelector(".spd").value});}
+      catch(e){err.textContent=e.message;return;}
+      await loadList(); toast("Schedule saved. Run the preview next.");
+    });
+    const cl=row.querySelector(".cl"); if(cl) cl.onclick=()=>act(async()=>{const u=who();if(!u)return;await api(`/ops/corridors/${d.id}/schedule/${dir}?actor=${encodeURIComponent(u)}`,"DELETE");await loadList();});
+  });
+  const rp=$("#runPrev"); if(rp) rp.onclick=()=>act(async()=>{const u=who();if(!u)return;rp.disabled=true;rp.textContent="Running…";
+    try{await api(`/ops/corridors/${d.id}/preview`,"POST",{actor:u,main_vph:+$("#mv").value,cross_vph:+$("#cv").value});}finally{}
+    d.assump={main:+$("#mv").value}; await loadList(); S.D[d.id].assump=d.assump; renderDetail();});
+  document.querySelectorAll("[data-pdir]").forEach(b=>b.onclick=()=>{S.dir=+b.dataset.pdir;renderDetail();drawTSD();});
+  const ap=$("#approve"); if(ap) ap.onclick=()=>act(async()=>{const u=who();if(!u)return;await api(`/ops/corridors/${d.id}/approve`,"POST",{actor:u});await loadList();toast("Approved.");});
+  const pb=$("#publish"); if(pb) pb.onclick=()=>act(async()=>{const u=who();if(!u)return;await api(`/ops/corridors/${d.id}/publish`,"POST",{actor:u});await loadList();toast("Published. Plans rolled out and the commuter app can use it.");});
+  const rt=$("#retire"); if(rt) rt.onclick=()=>act(async()=>{const u=who();if(!u)return; if(rt.dataset.sure!=="1"){rt.dataset.sure="1";rt.textContent="Confirm retire";return;} await api(`/ops/corridors/${d.id}/retire`,"POST",{actor:u,reason:"retired from console"});await loadList();});
+  const go=$("#odGo"); if(go) go.onclick=()=>act(async()=>{const u=who();if(!u)return;
+    const why=$("#odWhy").value.trim(); if(!why){toast("Say why. The reason goes in the audit log.","err");$("#odWhy").focus();return;}
+    if(go.dataset.sure!=="1"){go.dataset.sure="1";go.textContent="Confirm: green opens in 1 min";setTimeout(()=>{go.dataset.sure="";go.textContent="Start now";},6000);return;}
+    await api(`/ops/corridors/${d.id}/start-now`,"POST",{actor:u,reason:why,direction:+$("#odDir").value,length_s:+$("#odLen").value*60});
+    await loadDetail(d.id); toast("Green corridor requested. It opens in 1 minute.");});
+  document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>act(async()=>{const u=who();if(!u)return;await api(`/ops/holds/${b.dataset.cancel}/cancel`,"POST",{actor:u});await loadDetail(d.id);}));
+  api("/audit?n=200").then(a=>{const rows=(a.records||a).filter(r=>(r.corridor_id===d.id)).slice(-8).reverse();
+    const e=$("#aud"); if(e) e.innerHTML=rows.length?rows.map(r=>`${esc(r.ts.slice(11,19))} ${esc(r.event)} ${esc(r.actor||"")}`).join("<br>"):"nothing yet";}).catch(()=>{});
+}
+
+// ------------------------------------------------------------------ map
+const cv=$("#map"), cx=cv.getContext("2d");
+function sizeCanvas(c){const r=c.getBoundingClientRect(),dp=devicePixelRatio||1;c.width=Math.max(1,r.width*dp);c.height=Math.max(1,r.height*dp);c.getContext("2d").setTransform(dp,0,0,dp,0,0);return r;}
+function initView(){ const r=cv.getBoundingClientRect(); const C=S.city||{center:{lat:12.985,lon:77.62},bounds:{south:12.9,north:13.1,west:77.5,east:77.75}}; const lat0=C.center.lat,lon0=C.center.lon,k=Math.cos(lat0*Math.PI/180);
+  S.view={lat:lat0,lon:lon0,k,s:Math.min(r.width/Math.max(0.02,(C.bounds.east-C.bounds.west)*0.8),r.height/Math.max(0.02,(C.bounds.north-C.bounds.south)*0.8))}; }
+function P(lat,lon){const v=S.view,r=cv.getBoundingClientRect();return [(lon-v.lon)*v.k*v.s+r.width/2,-(lat-v.lat)*v.s+r.height/2];}
+function Q(x,y){const v=S.view,r=cv.getBoundingClientRect();return [v.lat-(y-r.height/2)/v.s, v.lon+(x-r.width/2)/(v.k*v.s)];}
+function fitTo(path){ if(!path||!path.length||!S.view) return; const r=cv.getBoundingClientRect();
+  let a=90,b=-90,c=180,d=0; path.forEach(p=>{a=Math.min(a,p[0]);b=Math.max(b,p[0]);c=Math.min(c,p[1]);d=Math.max(d,p[1]);});
+  const v=S.view; v.lat=(a+b)/2; v.lon=(c+d)/2; v.s=Math.min(r.width*.85/((d-c)*v.k||1),r.height*.8/((b-a)||1)); S.dirty=true; }
+function lamp(j,t,d){ // returns state for junction j at time t, with the held-green overlay
+  const hold=heldAt(j,t,d); if(hold) return "hold";
+  const ph=(((t-j.offset_s)%j.cycle_s)+j.cycle_s)%j.cycle_s;
+  if(ph>=j.g0&&ph<j.g1) return "go"; if(ph>=j.g1&&ph<j.g1+3) return "amb"; return "stop";
+}
+function heldAt(j,t,d){
+  for(const k in j.windows) for(const w of j.windows[k]) if(t>=w[0]-6&&t<w[1]) return true;
+  for(const o of (d.ondemand||[])) if(o.status==="active"){
+    const js=d.junctions, first=o.direction>0?js[0].dist_m:js[js.length-1].dist_m;
+    const off=Math.abs(j.dist_m-first)/(o.design_speed_kmph/3.6);
+    if(t>=o.start_s+off-6&&t<o.start_s+off+o.length_s) return true; }
+  return false;
+}
+const COL={go:"#3fd68a",amb:"#f4b73f",stop:"#f0675d",hold:"#ffffff"};
+const SCOL={draft:"#9fb4c6",previewed:"#b79cf5",approved:"#55c2ff",published:"#eaf3fa",retired:"#5a6c7a"};
+function draw(){
+  if(!S.dirty) return; S.dirty=false;
+  const r=sizeCanvasOnce(); cx.clearRect(0,0,r.width,r.height);
+  cx.lineJoin="round"; cx.lineCap="round";
+  const v=S.view, zoomed=v.s>1500;
+  const drawSet=(set,col,w)=>{cx.strokeStyle=col;cx.lineWidth=w;cx.beginPath();
+    for(const e of set){const p=e.p; let out=true; for(let i=0;i<p.length;i++){const q=P(p[i][0],p[i][1]); if(q[0]>-50&&q[0]<r.width+50&&q[1]>-50&&q[1]<r.height+50){out=false;break;}} if(out) continue;
+      const a=P(p[0][0],p[0][1]); cx.moveTo(a[0],a[1]); for(let i=1;i<p.length;i++){const q=P(p[i][0],p[i][1]); cx.lineTo(q[0],q[1]);}}
+    cx.stroke();};
+  if(zoomed&&S.base2.length) drawSet(S.base2,"#243a4d",1);
+  drawSet(S.base.filter(e=>e.c===1),"#304b60",1.2); drawSet(S.base.filter(e=>e.c===0),"#3b5c75",1.8);
+  // corridors
+  const order=S.list.slice().sort((a,b)=>(a.id===S.sel)-(b.id===S.sel));
+  for(const c of order){ const d=S.D[c.id]; if(!d) continue; const sel=c.id===S.sel;
+    cx.strokeStyle=SCOL[d.status]||"#9fb4c6"; cx.globalAlpha=sel?1:.55; cx.lineWidth=sel?5:3;
+    cx.setLineDash(d.status==="draft"?[7,5]:[]); cx.beginPath();
+    d.path.forEach((p,i)=>{const q=P(p[0],p[1]); i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);}); cx.stroke();
+    cx.setLineDash([]); cx.globalAlpha=1;
+    for(const j of d.junctions){ const q=P(j.lat,j.lon); const st=sel?lamp(j,S.t,d):null;
+      if(sel){ if(st==="hold"){cx.fillStyle="#3fd68a55";cx.beginPath();cx.arc(q[0],q[1],10,0,7);cx.fill();}
+        cx.fillStyle=COL[st]; cx.strokeStyle="#0a141c"; cx.lineWidth=2; cx.beginPath(); cx.arc(q[0],q[1],j.crossing?4:5.5,0,7); cx.fill(); cx.stroke(); }
+      else { cx.fillStyle="#cfe0ee"; cx.beginPath(); cx.arc(q[0],q[1],1.8,0,7); cx.fill(); } }
+    if(!sel){ const m=d.path[Math.floor(d.path.length/2)], q=P(m[0],m[1]); cx.fillStyle="#cfe0ee"; cx.font="12px sans-serif"; cx.fillText(d.name,q[0]+8,q[1]-8); }
+  }
+  // draft route + picks
+  if(S.draft){ cx.strokeStyle="#55c2ff"; cx.lineWidth=4; cx.setLineDash([2,6]); cx.beginPath();
+    S.draft.path.forEach((p,i)=>{const q=P(p[0],p[1]); i?cx.lineTo(q[0],q[1]):cx.moveTo(q[0],q[1]);}); cx.stroke(); cx.setLineDash([]);
+    for(const s of S.draft.signals){const q=P(s.lat,s.lon); cx.fillStyle=s.crossing?"#f0675d":(s.turn==="left"||s.turn==="right")?"#f4b73f":"#55c2ff"; cx.beginPath();cx.arc(q[0],q[1],4,0,7);cx.fill();}}
+  for(const [k,col] of [["a","#3fd68a"],["b","#f0675d"]]){ const p=S.pick[k]; if(!p) continue; const q=P(p[0],p[1]);
+    cx.fillStyle=col; cx.strokeStyle="#0a141c"; cx.lineWidth=2; cx.beginPath(); cx.arc(q[0],q[1],8,0,7); cx.fill(); cx.stroke();
+    cx.fillStyle="#0a141c"; cx.font="bold 11px sans-serif"; cx.textAlign="center"; cx.fillText(k==="a"?"A":"B",q[0],q[1]+4); cx.textAlign="left"; }
+  hud();
+}
+let _sz=""; function sizeCanvasOnce(){const r=cv.getBoundingClientRect(),key=r.width+"x"+r.height+"@"+devicePixelRatio; if(key!==_sz){_sz=key;sizeCanvas(cv);} return r;}
+function hud(){ const h=$("#hud"); let t="";
+  if(S.mode==="a") t="Click the start of the corridor";
+  else if(S.mode==="b") t="Click the end of the corridor";
+  const d=S.sel&&S.D[S.sel];
+  if(!t&&d&&d.status!=="published") t=`${d.name} is ${d.status}. The lamps show what would happen if it ran.`;
+  h.style.display=t?"block":"none"; h.textContent=t; }
+let drag=null, moved=0;
+cv.addEventListener("mousedown",e=>{drag={x:e.clientX,y:e.clientY};moved=0;});
+addEventListener("mouseup",e=>{ if(drag&&moved<4&&e.target===cv) clickMap(e); drag=null; });
+addEventListener("mousemove",e=>{
+  if(drag){ const dx=e.clientX-drag.x, dy=e.clientY-drag.y; moved+=Math.abs(dx)+Math.abs(dy); const v=S.view; v.lon-=dx/(v.k*v.s); v.lat+=dy/v.s; drag={x:e.clientX,y:e.clientY}; S.dirty=true; }
+  else if(e.target===cv) hover(e);
+});
+cv.addEventListener("wheel",e=>{e.preventDefault(); const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+  const before=Q(x,y); S.view.s*=e.deltaY<0?1.25:0.8; S.view.s=Math.max(800,Math.min(400000,S.view.s));
+  const after=Q(x,y); S.view.lat+=before[0]-after[0]; S.view.lon+=before[1]-after[1]; S.dirty=true;},{passive:false});
+function clickMap(e){
+  const r=cv.getBoundingClientRect(), p=Q(e.clientX-r.left,e.clientY-r.top);
+  if(S.mode==="a"){ S.pick.a=p; S.mode="b"; renderNew(); S.dirty=true; }
+  else if(S.mode==="b"){ S.pick.b=p; S.mode=null; renderNew(); S.dirty=true; routeNow(); }
+  else { const hit=nearestSignal(e.clientX-r.left,e.clientY-r.top); if(hit&&hit.id) select(hit.id); }
+}
+function nearestSignal(x,y){ let best=null,bd=14; for(const c of S.list){const d=S.D[c.id]; if(!d) continue;
+  for(const j of d.junctions){const q=P(j.lat,j.lon),dd=Math.hypot(q[0]-x,q[1]-y); if(dd<bd){bd=dd;best={id:c.id,j,d};}}
+  if(!best){ for(let i=0;i<d.path.length;i+=3){const q=P(d.path[i][0],d.path[i][1]); if(Math.hypot(q[0]-x,q[1]-y)<8){return {id:c.id};}} } }
+  return best; }
+function hover(e){ const r=cv.getBoundingClientRect(), tip=$("#tip"); const h=nearestSignal(e.clientX-r.left,e.clientY-r.top);
+  if(h&&h.j&&h.id===S.sel){ const st=lamp(h.j,S.t,h.d); tip.style.display="block"; tip.style.left=(e.clientX-r.left+12)+"px"; tip.style.top=(e.clientY-r.top+12)+"px";
+    const names={go:"green",amb:"amber",stop:"red",hold:"held green"};
+    tip.innerHTML=`<b>${esc(h.j.name)}</b><br>${names[st]} at ${hhs(S.t)}<br>${h.j.turn==="left"||h.j.turn==="right"?"route turns "+h.j.turn+" here<br>":""}${h.j.crossing?"pedestrian crossing<br>":""}${(h.j.along_m/1000).toFixed(1)} km along`; }
+  else tip.style.display="none"; }
+
+// ------------------------------------------------------------------ time-space diagram
+function drawTSD(){
+  const c=$("#tsd"), r=sizeCanvas(c), g=c.getContext("2d"); g.clearRect(0,0,r.width,r.height);
+  const d=S.sel&&S.D[S.sel]; const tl=$("#tsdTitle");
+  if(!d){ tl.textContent="Time-space diagram: select a corridor"; return; }
+  const js=d.junctions; const L=js[js.length-1].dist_m-js[0].dist_m, d0=js[0].dist_m;
+  const sch=d.schedule.find(s=>s.direction===S.dir)||d.schedule[0];
+  const dir=sch?sch.direction:S.dir, nm=labels(d)[dir>0?0:1];
+  tl.textContent=`Time-space diagram · ${nm} · distance runs down, time runs right`;
+  let anchor=S.t-1800;
+  { const tv=(dir>0?js[js.length-1]:js[0]).dist_m, travel=Math.abs(tv-(dir>0?d0:js[js.length-1].dist_m))/((sch?sch.design_speed_kmph:35)/3.6);
+    const ops=sch?sch.opens.map(o=>{const [a,b]=o.split(":").map(Number);return a*3600+b*60;}):[];
+    const od=(d.ondemand||[]).some(o=>o.status==="active"&&o.start_s+o.length_s>S.t-1800&&o.start_s<S.t+5400);
+    const near=od||ops.some(o=>o+travel+sch.length_s>S.t-1800&&o<S.t+5400);
+    if(sch&&!near){ const nx=ops.find(o=>o>S.t)??ops[ops.length-1]; anchor=nx-900; } }
+  const t0=anchor, t1=anchor+7200, W=r.width, H=r.height, ml=48, mr=12, mt=26, mb=44;
+  const X=t=>ml+(t-t0)/(t1-t0)*(W-ml-mr), Y=dm=>mt+(dir>0?(dm-d0):(L-(dm-d0)))/L*(H-mt-mb);
+  g.strokeStyle="#2b4358"; g.fillStyle="#8fa6b8"; g.font="11px sans-serif"; g.lineWidth=1;
+  for(let t=Math.ceil(t0/900)*900;t<t1;t+=900){const x=X(t);g.beginPath();g.moveTo(x,mt);g.lineTo(x,H-mb);g.stroke();g.fillText(hh(t),x-14,H-mb+14);}
+  for(const j of js){const y=Y(j.dist_m); g.strokeStyle="#223648"; g.beginPath(); g.moveTo(ml,y); g.lineTo(W-mr,y); g.stroke();}
+  for(let km=0;km<=L/1000;km+=4){const y=Y(d0+km*1000); g.fillStyle="#8fa6b8"; g.fillText(km+" km",4,y+4);}
+  const bands=[]; // [{opens:[...], first dist, speed, len, col}]
+  if(sch) for(const o of sch.opens){ const [hh_,mm]=o.split(":").map(Number); bands.push({o:hh_*3600+mm*60,len:sch.length_s,v:sch.design_speed_kmph/3.6,col:"rgba(63,214,138,.30)",edge:"#3fd68a"}); }
+  for(const o of d.ondemand||[]) if(o.status==="active"&&o.direction===dir) bands.push({o:o.start_s,len:o.length_s,v:o.design_speed_kmph/3.6,col:"rgba(244,183,63,.32)",edge:"#f4b73f"});
+  const firstD=dir>0?d0:js[js.length-1].dist_m;
+  for(const b of bands){ g.fillStyle=b.col; g.strokeStyle=b.edge; g.lineWidth=1; g.beginPath();
+    const seq=dir>0?js:js.slice().reverse();
+    seq.forEach((j,i)=>{const off=Math.abs(j.dist_m-firstD)/b.v; const x=X(b.o+off),y=Y(j.dist_m); i?g.lineTo(x,y):g.moveTo(x,y);});
+    seq.slice().reverse().forEach(j=>{const off=Math.abs(j.dist_m-firstD)/b.v; g.lineTo(X(b.o+off+b.len),Y(j.dist_m));});
+    g.closePath(); g.fill(); g.stroke(); }
+  if(!bands.length){ g.fillStyle="#8fa6b8"; g.font="13px sans-serif"; g.fillText("No windows for this direction yet.",ml+10,mt+30); }
+  const xn=Math.max(ml,Math.min(W-mr,X(S.t))); g.strokeStyle="#55c2ff"; g.lineWidth=2; g.beginPath(); g.moveTo(xn,mt); g.lineTo(xn,H-mb); g.stroke();
+  g.fillStyle="#55c2ff"; g.font="11px sans-serif"; g.fillText(hhs(S.t),xn+4,mt+10);
+}
+addEventListener("resize",()=>{S.dirty=true;drawTSD();});
+setInterval(()=>{ if(S.sel) drawTSD(); },1000);
+document.addEventListener("keydown",e=>{ if(e.key==="Escape"&&S.mode){S.mode=null;S.draft=null;S.pick={a:null,b:null};$("#newPanel").style.display="none";S.dirty=true;}});
+
+// ------------------------------------------------------------------ boot
+(async function(){
+  try{ S.city=await api("/ops/config"); document.title=S.city.name+" signal control plane"; const nt=document.querySelector(".note"); if(nt) nt.textContent=S.city.name+" signal control plane";
+    if(S.city.traffic_placeholder||S.city.unconfirmed_safety.length){ const b=document.createElement("a"); b.id="banner"; b.href="/setup"; b.title=(S.city.traffic_placeholder?"Traffic counts are placeholders. ":"")+(S.city.unconfirmed_safety.length?S.city.unconfirmed_safety.length+" safety limits are not confirmed by the authority. ":"")+"Open setup."; b.style.cssText="background:#7a5a12;color:#ffe9a8;border-radius:4px;padding:3px 9px;font-size:12px;text-decoration:none"; b.textContent="Demonstration values"; const hd=document.querySelector("header"); const sp=hd.querySelector(".sp,.spacer"); hd.insertBefore(b, sp||hd.children[2]||null);} }catch(e){}
+  initView();
+  (function loop(){draw();requestAnimationFrame(loop);})();
+  api("/ops/basemap?level=1").then(j=>{S.base=j.roads;S.dirty=true;});
+  api("/ops/basemap?level=2").then(j=>{S.base2=j.roads;S.dirty=true;});
+  await act(loadList); tick();
+  if(S.list.length){ const all=[]; S.list.forEach(c=>S.D[c.id]&&all.push(...S.D[c.id].path)); fitTo(all); }
+  setInterval(()=>act(async()=>{ if(S.live){const j=await api("/ops/corridors"); S.serverNow=j.now_s;S.serverAt=performance.now();}}),30000);
+  const q=new URLSearchParams(location.search).get("c"); if(q&&S.D[q]) select(q);
+})();
+</script>
+</body>
+</html>

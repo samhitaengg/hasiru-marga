@@ -1,0 +1,145 @@
+{
+  "id": "bengaluru",
+  "name": "Bengaluru",
+  "country": "India",
+  "authority": "Bengaluru Traffic Police (BTP)",
+  "timezone": "Asia/Kolkata",
+  "drive_side": "left",
+  "bounds": {
+    "south": 12.8,
+    "north": 13.15,
+    "west": 77.45,
+    "east": 77.8
+  },
+  "center": {
+    "lat": 12.985,
+    "lon": 77.62
+  },
+  "data": {
+    "roads": "data/roads.json.gz",
+    "signals": "data/signals.json",
+    "replays": "replays",
+    "legacy": "legacy",
+    "signals_source": "osm"
+  },
+  "safety": {
+    "min_green_s": {
+      "value": 7,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "min_amber_s": {
+      "value": 3,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "min_all_red_s": {
+      "value": 1,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "max_green_s": {
+      "value": 120,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "max_cycle_s": {
+      "value": 180,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "pedestrian_min_green_s": {
+      "value": 12,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "max_hold_s": {
+      "value": 900,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    },
+    "recovery_s": {
+      "value": 300,
+      "source": "shipped default, IRC-consistent figure, not checked with BTP",
+      "confirmed": false
+    }
+  },
+  "traffic": {
+    "design_speed_kmph": 40,
+    "hold_speed_kmph": 35,
+    "saturation_flow_pcu_hr_lane": 1650,
+    "lanes_default": 2,
+    "main_vph": 1800,
+    "cross_vph": 450,
+    "am_peak_vph": 2050,
+    "pm_peak_vph": 1400,
+    "placeholder": true,
+    "source": "invented for the demo",
+    "plan_main_vph": 1400,
+    "plan_cross_vph": 450
+  },
+  "controllers": {
+    "adapter": "mock",
+    "settings": {}
+  },
+  "people": {
+    "authors": [],
+    "approvers": []
+  },
+  "demo_paths": [
+    {
+      "id": "MAJ-KRP",
+      "name": "Majestic to KR Puram",
+      "start": {
+        "lat": 12.9767,
+        "lon": 77.5713
+      },
+      "end": {
+        "lat": 13.0007,
+        "lon": 77.696
+      },
+      "first_open": "07:30"
+    },
+    {
+      "id": "MAR-MAJ",
+      "name": "Marathahalli to Majestic",
+      "start": {
+        "lat": 12.9569,
+        "lon": 77.7011
+      },
+      "end": {
+        "lat": 12.9767,
+        "lon": 77.5713
+      },
+      "first_open": "07:45"
+    },
+    {
+      "id": "HEB-SLK",
+      "name": "Hebbal to Silk Board",
+      "start": {
+        "lat": 13.0358,
+        "lon": 77.597
+      },
+      "end": {
+        "lat": 12.9177,
+        "lon": 77.6226
+      },
+      "first_open": "08:00"
+    },
+    {
+      "id": "JAY-HEB",
+      "name": "Jayanagar to Hebbal",
+      "start": {
+        "lat": 12.925,
+        "lon": 77.5938
+      },
+      "end": {
+        "lat": 13.0358,
+        "lon": 77.597
+      },
+      "first_open": "08:15"
+    }
+  ],
+  "legacy_demo_sites": true,
+  "notes": "Example pack. Road graph and signals are OpenStreetMap (ODbL). The demo schedules are invented."
+}

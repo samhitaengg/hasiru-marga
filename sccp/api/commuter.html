@@ -1,0 +1,1085 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leave on green</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --sign:#17479E; --sign-deep:#0F2F6B; --sign-tint:#9DB4DC;
+  --paper:#F1F4F7; --card:#FFFFFF; --ink:#17202B; --ink-2:#566170;
+  --line:#D3DAE2; --road:#CBD2DA; --road-major:#9AA5B2;
+  --go:#1B8F4E; --amber:#E8A200; --stop:#CF3A2E; --off:#B9C1CB;
+}
+@media (prefers-color-scheme: dark){:root{
+  --sign:#6E9BEF; --sign-deep:#C9DAFA; --sign-tint:#3A568C;
+  --paper:#12171E; --card:#1B222C; --ink:#EEF1F5; --ink-2:#A2ADBA;
+  --line:#313B48; --road:#2C3541; --road-major:#4B5868; --off:#465160;
+}}
+*{box-sizing:border-box;margin:0}
+html{background:var(--paper)}
+body{font:16px/1.45 Overpass,"Segoe UI",system-ui,sans-serif;color:var(--ink);
+  max-width:460px;margin:0 auto;padding:0 16px 40px}
+h1{font-size:1.75rem;font-weight:900;line-height:1.1;letter-spacing:-.01em;
+  padding:22px 0 4px}
+h2{font-size:1.05rem;font-weight:800;margin:0 0 8px}
+p.lead{color:var(--ink-2);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+  padding:14px;margin-top:12px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);
+  border-radius:8px;padding:9px 12px;font-weight:600}
+button:focus-visible,input:focus-visible,.bar:focus-visible{
+  outline:3px solid var(--sign);outline-offset:2px}
+button.primary{background:var(--sign);border-color:var(--sign);color:#fff;
+  width:100%;padding:13px;font-weight:800;font-size:1.05rem;margin-top:12px}
+@media (prefers-color-scheme: dark){button.primary{color:#0B1220}}
+button[aria-pressed="true"]{border-color:var(--sign);color:var(--sign);
+  box-shadow:inset 0 0 0 1px var(--sign)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row.spread{justify-content:space-between}
+.small{font-size:.86rem;color:var(--ink-2)}
+input[type=time]{border:1px solid var(--line);border-radius:8px;padding:8px;
+  background:var(--card)}
+#map{width:100%;display:block;border-radius:8px;background:var(--paper);
+  touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none}
+.mapsvg .r0{stroke:var(--road);stroke-width:1.6;fill:none}
+.mapsvg .r1{stroke:var(--road-major);stroke-width:3;fill:none}
+.mapsvg .r2{stroke:var(--road-major);stroke-width:5.5;fill:none}
+.mapsvg .corr{stroke:var(--sign);stroke-width:9;fill:none;stroke-linecap:round;
+  stroke-linejoin:round}
+.mapsvg .sig{fill:var(--card);stroke:var(--sign);stroke-width:4}
+.mapsvg .pin text{font-weight:900;font-size:26px;fill:#fff;text-anchor:middle}
+.mapsvg .pin circle{fill:var(--ink);stroke:var(--card);stroke-width:4}
+@media (prefers-color-scheme: dark){.mapsvg .pin text,.mapsvg .end text{fill:#12171E}}
+.mapsvg .pin{cursor:grab}
+.mapsvg .pin text{pointer-events:none}
+.mapsvg .pin.active circle{stroke:var(--sign)}
+
+/* start / destination rows */
+.place{display:grid;grid-template-columns:34px 1fr auto;gap:6px 10px;
+  align-items:center;padding:10px;border:1px solid var(--line);
+  border-radius:8px;margin-bottom:8px}
+.place.active{border-color:var(--sign);box-shadow:inset 0 0 0 1px var(--sign)}
+.place .dot{width:34px;height:34px;border-radius:50%;background:var(--ink);
+  color:var(--card);font-weight:900;display:flex;align-items:center;
+  justify-content:center}
+.place .rd{color:var(--ink-2);font-size:.9rem;overflow-wrap:anywhere}
+.place .rd.warn{color:var(--stop);font-weight:600}
+.place input{grid-column:2 / 4;width:100%}
+.place .hint{grid-column:2 / 4}
+.place .hint:empty{display:none}
+input[type=text]{border:1px solid var(--line);border-radius:8px;padding:8px;
+  background:var(--card)}
+.banner{font-weight:700;color:var(--sign);margin:10px 0 8px}
+
+/* route picker, green corridor */
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chips button{flex:1 1 auto;text-align:left;line-height:1.25}
+.chips button small{display:block;font-weight:400;color:var(--ink-2)}
+.chips button[aria-pressed="true"] small{color:var(--sign)}
+.bar.green{fill:var(--go)}
+#tsd{width:100%;display:block;margin-top:6px;overflow:visible}
+#tsd text{font-size:11px;fill:var(--ink-2)}
+#tsd .band{fill:var(--go);opacity:.38}
+#tsd .env{fill:var(--go);opacity:.12}
+#tsd .edge{stroke:var(--go);stroke-width:1.5;fill:none}
+#tsd .you{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-linejoin:round}
+#tsd .dot{fill:var(--card);stroke:var(--ink);stroke-width:2}
+#tsd .grid{stroke:var(--line);stroke-width:1}
+.gcbadge{display:inline-block;background:var(--go);color:#fff;font-weight:800;
+  border-radius:6px;padding:1px 8px;font-size:.85rem;margin-right:6px}
+ul.wins{padding-left:18px;margin-top:4px;font-size:.92rem;font-variant-numeric:tabular-nums}
+ul.wins li{margin:2px 0}
+.demo{color:var(--ink-2);font-size:.82rem;margin-top:8px}
+
+/* result */
+.leave{font-size:3.4rem;font-weight:900;line-height:1;letter-spacing:-.02em;
+  font-variant-numeric:tabular-nums}
+.leave small{font-size:1rem;font-weight:600;color:var(--ink-2);
+  letter-spacing:0;display:block;margin-bottom:6px}
+#chart{width:100%;display:block;margin-top:6px;overflow:visible}
+#chart .bar{fill:var(--sign-tint)}
+#chart .bar.best{fill:var(--sign)}
+#chart .bar.sel{stroke:var(--ink);stroke-width:2}
+#chart text{font-size:11px;fill:var(--ink-2)}
+#chart .grid{stroke:var(--line);stroke-width:1}
+#chart .tag{font-weight:800;fill:var(--ink)}
+#tip{min-height:2.9em;margin-top:6px}
+#tip b{font-variant-numeric:tabular-nums}
+ul.notes{padding-left:18px;color:var(--ink-2);font-size:.9rem;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:.85rem;margin-top:8px;
+  font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:3px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+details summary{cursor:pointer;color:var(--ink-2);font-size:.9rem;margin-top:8px}
+
+/* drive */
+#drive{display:none}
+.hud{display:flex;gap:14px;align-items:center;margin:6px 0 4px}
+.hud #msg{flex:1;text-align:left;font-size:1.05rem;min-height:4.2em}
+.roundel{width:158px;height:158px;border-radius:50%;flex:none;
+  background:#fff;border:14px solid var(--sign);display:flex;
+  flex-direction:column;align-items:center;justify-content:center;
+  color:#17202B;transition:border-color .25s}
+.roundel .num{font-size:4.2rem;font-weight:900;line-height:.95;
+  font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.roundel .unit{font-weight:600;font-size:.9rem;color:#566170}
+.roundel.words .num{font-size:1.35rem;line-height:1.1;text-align:center;
+  letter-spacing:0;padding:0 14px}
+.roundel.stopping{border-color:var(--off)}
+#msg{font-weight:600}
+#dmap{width:100%;display:block;border-radius:8px;background:var(--paper);
+  aspect-ratio:4/3;touch-action:manipulation}
+.mapsvg .route{stroke:var(--ink-2);stroke-width:4;stroke-dasharray:1 9;
+  stroke-linecap:round;fill:none}
+.mapsvg .trail{stroke:var(--go);stroke-width:7;fill:none;
+  stroke-linecap:round;stroke-linejoin:round}
+.mapsvg .vcar .body{fill:var(--sign);stroke:#fff;stroke-width:2.5}
+.mapsvg .vcar .glass{fill:#fff;opacity:.85}
+.mapsvg .vcar.stopped .body{fill:var(--stop)}
+.mapsvg .end circle{fill:var(--ink);stroke:var(--card);stroke-width:3}
+.mapsvg .end text{font-weight:900;font-size:15px;fill:#fff;text-anchor:middle}
+.next{display:flex;gap:12px;align-items:center}
+.lamp{width:22px;height:22px;border-radius:50%;background:var(--off);flex:none}
+.lamp.green{background:var(--go)}.lamp.amber{background:var(--amber)}
+.lamp.red{background:var(--stop)}
+#strip{width:100%;display:block;margin-top:10px}
+#strip .track{stroke:var(--line);stroke-width:8;stroke-linecap:round}
+#strip .car{fill:var(--ink)}
+#strip text{font-size:11px;fill:var(--ink-2);text-anchor:middle}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  text-align:center;margin-top:10px}
+.stats b{display:block;font-size:1.5rem;font-weight:900;
+  font-variant-numeric:tabular-nums}
+.err{color:var(--stop);font-weight:600;margin-top:8px}
+@media (prefers-reduced-motion: reduce){.roundel{transition:none}}
+</style>
+</head>
+<body>
+
+<main id="plan">
+  <h1>When should I leave?</h1>
+  <p class="lead">Pick where you start and where you are going. You get the
+  start time with the least waiting, then speed advice on the road.</p>
+
+  <div class="card" id="siteCard">
+    <h2>Route</h2>
+    <div class="chips" id="sites" role="group" aria-label="Choose a route"></div>
+  </div>
+
+  <div class="card" id="points">
+    <div class="place" id="rowA">
+      <span class="dot" aria-hidden="true">A</span>
+      <div><b>Start</b><div class="rd" id="rdA" role="status">Loading</div></div>
+      <button id="tapA" aria-pressed="true">Tap map</button>
+      <input type="text" id="inA" list="placeList" autocomplete="off"
+             placeholder="Or search a road or signal" aria-label="Search for the start">
+      <div class="hint small" id="hintA" role="status"></div>
+    </div>
+    <div class="place" id="rowB">
+      <span class="dot" aria-hidden="true">B</span>
+      <div><b>Destination</b><div class="rd" id="rdB" role="status">Loading</div></div>
+      <button id="tapB" aria-pressed="false">Tap map</button>
+      <input type="text" id="inB" list="placeList" autocomplete="off"
+             placeholder="Or search a road or signal" aria-label="Search for the destination">
+      <div class="hint small" id="hintB" role="status"></div>
+    </div>
+    <div class="row">
+      <button id="swap">Swap start and destination</button>
+      <button id="here">Use my location as start</button>
+    </div>
+    <p class="banner" id="mapNote" role="status" aria-live="polite"></p>
+    <svg id="map" class="mapsvg" viewBox="0 0 1000 600" role="img"
+         aria-label="Map of the corridor. Tap to place the start or destination, or drag the pins."></svg>
+    <p class="small" style="margin-top:6px">Drag a pin to move it. The blue road
+    is the signal-coordinated corridor; trips are planned along it.</p>
+    <datalist id="placeList"></datalist>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <label for="t0">I can leave between</label>
+      <input type="time" id="t0" value="07:00">
+      <label for="t1">and</label>
+      <input type="time" id="t1" value="11:00">
+    </div>
+    <button class="primary" id="go">Find best start time</button>
+    <p class="err" id="planErr" hidden></p>
+  </div>
+
+  <section id="result" hidden>
+    <div class="card">
+      <div class="leave"><small>Leave at</small><span id="leaveAt"></span></div>
+      <p id="summary" style="margin-top:8px"></p>
+      <p class="small" id="wave"></p>
+      <button class="primary" id="startDrive">Drive this trip</button>
+    </div>
+    <div class="card" id="gcCard" hidden>
+      <h2><span class="gcbadge" id="gcBadge">Green corridor</span></h2>
+      <p id="gcText"></p>
+      <svg id="tsd" viewBox="0 0 420 230" role="img"
+           aria-label="Time and distance diagram: each signal's green window and your path through them"></svg>
+      <p class="small" id="gcNote"></p>
+      <p class="small" id="winHead" style="margin-top:10px"><b>Windows on this route</b></p>
+      <ul class="wins" id="winList"></ul>
+      <p class="demo" id="gcDemo"></p>
+    </div>
+    <div class="card">
+      <h2>Time on the road, by start time</h2>
+      <svg id="chart" viewBox="0 0 420 190" role="img"
+           aria-label="Bar chart of trip time for each start time"></svg>
+      <p id="tip" class="small"></p>
+      <details><summary>Show as a table</summary><div id="tbl"></div></details>
+      <ul class="notes" id="notes"></ul>
+    </div>
+  </section>
+</main>
+
+<main id="drive">
+  <div class="row spread" style="padding-top:18px">
+    <button id="back">Back to plan</button>
+    <span class="small" id="clock"></span>
+  </div>
+  <div class="hud">
+    <div class="roundel" id="roundel" aria-live="polite">
+      <span class="num" id="num">40</span><span class="unit" id="unit">km/h</span>
+    </div>
+    <p id="msg"></p>
+  </div>
+
+  <div class="card" style="margin-top:6px">
+    <svg id="dmap" class="mapsvg" viewBox="0 0 1000 600" role="img"
+         aria-label="Live map of your trip from A to B"></svg>
+  </div>
+
+  <div class="card">
+    <div class="next">
+      <span class="lamp" id="lamp"></span>
+      <div>
+        <div style="font-weight:800" id="nextName"></div>
+        <div class="small" id="nextInfo"></div>
+      </div>
+    </div>
+    <svg id="strip" viewBox="0 0 420 64" role="img"
+         aria-label="Signals ahead along the corridor"></svg>
+    <div class="stats">
+      <div><b id="sStops">0</b><span class="small">stops</span></div>
+      <div><b id="sTime">0:00</b><span class="small">on the road</span></div>
+      <div><b id="sSpeed">0</b><span class="small">your km/h</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" role="group" aria-label="Drive mode">
+      <button id="follow" aria-pressed="true">Follow the advice</button>
+      <button id="voice" aria-pressed="false">Speak advice</button>
+      <button id="cam" aria-pressed="true">Follow the car</button>
+      <button id="gps" aria-pressed="false">Use GPS</button>
+    </div>
+    <div class="row" style="margin-top:8px" id="speedRow" role="group"
+         aria-label="Simulation speed">
+      <span class="small">Simulated drive, speed</span>
+      <button data-x="1" aria-pressed="false">1x</button>
+      <button data-x="4" aria-pressed="true">4x</button>
+      <button data-x="10" aria-pressed="false">10x</button>
+      <button id="again">Restart</button>
+    </div>
+    <p class="small" style="margin-top:8px">Advice only. The signal, the
+    vehicle ahead and your own judgement come first. Mount the phone and
+    listen rather than look.</p>
+    <p class="err" id="driveErr" hidden></p>
+  </div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const el = (tag, attrs = {}, text) => {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text != null) e.textContent = text;
+  return e;
+};
+const mmss = s => { s = Math.max(0, Math.round(s));
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+const hms = s => { s = ((Math.round(s) % 86400) + 86400) % 86400;
+  return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60]
+    .map(n => String(n).padStart(2, "0")).join(":"); };
+const api = async (path, body) => {
+  const r = await fetch(path, body ? {method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(body)} : undefined);
+  if (!r.ok) throw new Error((await r.text()) || r.statusText);
+  return r.json();
+};
+
+const S = {site: null, sites: [], mapBound: false, ctx: null, cor: null, pick: "A", places: [], info: {}, tok: {},
+  A: [12.9800, 77.6215], B: [12.9865, 77.6462], plan: null, sel: null,
+  drag: null, suppressClick: false};
+const WHO = {A: "start", B: "destination"};
+const note = t => { $("mapNote").textContent = t; };
+
+/* ------------------------------- map -------------------------------- */
+let proj, unproj;
+function setupProjection(bbox) {
+  const [la0, la1, lo0, lo1] = bbox, W = 1000;
+  const k = Math.cos((la0 + la1) / 2 * Math.PI / 180);
+  const H = Math.round(W * (la1 - la0) / ((lo1 - lo0) * k));
+  $("map").setAttribute("viewBox", `0 0 ${W} ${H}`);
+  S.W = W; S.H = H;
+  proj = (lat, lon) => [(lon - lo0) / (lo1 - lo0) * W,
+                        (la1 - lat) / (la1 - la0) * H];
+  unproj = (x, y) => [la1 - y / H * (la1 - la0), lo0 + x / W * (lo1 - lo0)];
+}
+function inBox([la, lo]) {
+  const [a0, a1, o0, o1] = S.ctx.bbox;
+  return la >= a0 && la <= a1 && lo >= o0 && lo <= o1;
+}
+function pointFromEvent(ev) {
+  const svg = $("map"), pt = svg.createSVGPoint();
+  pt.x = ev.clientX; pt.y = ev.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const [la, lo] = unproj(p.x, p.y), [a0, a1, o0, o1] = S.ctx.bbox;
+  return [Math.min(a1, Math.max(a0, la)), Math.min(o1, Math.max(o0, lo))];
+}
+/* roads, the blue corridor and its signals: shared by both maps */
+function baseLayers(svg, idPrefix) {
+  if (!S.roadD) {
+    S.roadD = ["", "", ""];
+    for (const r of S.roads) {
+      S.roadD[r.c] += "M" + r.p.map(([la, lo]) =>
+        proj(la, lo).map(v => v.toFixed(1)).join(" ")).join("L");
+    }
+  }
+  S.roadD.forEach((path, c) => svg.append(el("path", {class: "r" + c, d: path})));
+  const js = S.cor.junctions;
+  const line = S.cor.path && S.cor.path.length ? S.cor.path
+                                               : js.map(j => [j.lat, j.lon]);
+  svg.append(el("path", {class: "corr", d: "M" + line.map(([la, lo]) =>
+    proj(la, lo).map(v => v.toFixed(1)).join(" ")).join("L")}));
+  for (const j of js) {
+    const [x, y] = proj(j.lat, j.lon);
+    const c = el("circle", {class: "sig", id: idPrefix + j.id, cx: x, cy: y, r: 9});
+    c.append(el("title", {}, "Signal: " + j.name));
+    svg.append(c);
+  }
+}
+function drawMap(roads) {
+  const svg = $("map");
+  S.roads = roads; S.roadD = null;
+  svg.replaceChildren();
+  baseLayers(svg, "s_");
+  for (const k of ["A", "B"]) {
+    const g = el("g", {class: "pin", id: "pin" + k});
+    g.append(el("circle", {r: 22}), el("text", {y: 9}, k),
+             el("title", {}, `${WHO[k]}: drag to move`));
+    pinEvents(g, k);
+    svg.append(g);
+  }
+  placePins();
+  if (S.mapBound) return;
+  S.mapBound = true;
+  svg.addEventListener("click", ev => {
+    if (S.suppressClick) return;
+    const k = S.pick;
+    setPoint(k, pointFromEvent(ev));
+    setPick("B", k === "A" ? "Start placed. Now tap the destination."
+      : "Destination placed. Tap again to move it, or find the best start time.");
+  });
+}
+function pinEvents(g, k) {
+  g.addEventListener("pointerdown", ev => {
+    ev.preventDefault();
+    g.setPointerCapture(ev.pointerId);
+    S.drag = {k, moved: false};
+    setPick(k, `Drag the ${WHO[k]} pin, or tap the map to place it.`);
+  });
+  g.addEventListener("pointermove", ev => {
+    if (!S.drag || S.drag.k !== k) return;
+    S.drag.moved = true;
+    S[k] = pointFromEvent(ev); placePins();
+  });
+  const end = () => {
+    if (!S.drag || S.drag.k !== k) return;
+    const moved = S.drag.moved; S.drag = null;
+    S.suppressClick = true;                // the click that follows a drag
+    setTimeout(() => { S.suppressClick = false; }, 150);
+    if (moved) setPoint(k, S[k]);
+  };
+  g.addEventListener("pointerup", end);
+  g.addEventListener("pointercancel", end);
+}
+function placePins() {
+  for (const k of ["A", "B"]) {
+    const [x, y] = proj(...S[k]);
+    $("pin" + k).setAttribute("transform", `translate(${x},${y})`);
+  }
+}
+function setPick(k, msg) {
+  S.pick = k;
+  for (const x of ["A", "B"]) {
+    $("row" + x).classList.toggle("active", x === k);
+    $("tap" + x).setAttribute("aria-pressed", x === k);
+    const pin = $("pin" + x); if (pin) pin.classList.toggle("active", x === k);
+  }
+  note(msg || `Tap the map to place the ${WHO[k]}.`);
+}
+
+/* --------------------- start / destination points -------------------- */
+async function setPoint(k, ll, label) {
+  S[k] = ll; placePins();
+  $("in" + k).value = label || "";
+  $("hint" + k).textContent = "";
+  $("planErr").hidden = true;
+  const tok = S.tok[k] = (S.tok[k] || 0) + 1;
+  $("rd" + k).textContent = "Looking up the road";
+  let info = null;
+  try { info = await api(`/advisor/locate?lat=${ll[0]}&lon=${ll[1]}&site=${S.site}`); }
+  catch (e) { /* readout falls back to a plain message */ }
+  if (tok !== S.tok[k]) return;            // a newer placement won
+  S.info[k] = info; renderReadout(k);
+}
+function renderReadout(k) {
+  const d = S.info[k], n = $("rd" + k);
+  n.classList.remove("warn");
+  if (!d) { n.textContent = "Placed on the map."; return; }
+  const off = d.off_m;
+  const rel = off < 80 ? "on the blue corridor"
+    : off < 1000 ? `${Math.round(off / 10) * 10} m from the blue corridor`
+    : `${(off / 1000).toFixed(1)} km from the blue corridor`;
+  n.textContent = `${d.road || "Unnamed road"}, ${rel}`;
+  if (!d.reachable) { n.textContent += ". Too far for this demo."; n.classList.add("warn"); }
+}
+function findPlaces(q) {
+  const t = q.trim().toLowerCase();
+  if (!t) return [];
+  const exact = S.places.filter(p => p.name.toLowerCase() === t);
+  return exact.length ? exact
+    : S.places.filter(p => p.name.toLowerCase().includes(t)).slice(0, 6);
+}
+function applySearch(k) {
+  const inp = $("in" + k), hint = $("hint" + k), q = inp.value.trim();
+  if (!q) { hint.textContent = ""; return; }
+  const hits = findPlaces(q);
+  if (hits.length === 1) setPoint(k, [hits[0].lat, hits[0].lon], hits[0].name);
+  else if (hits.length > 1) hint.textContent =
+    `Several matches: ${hits.map(h => h.name).join(", ")}. Choose one from the list.`;
+  else hint.textContent =
+    `No road or signal called "${q}" in this area. Choose from the list or tap the map.`;
+}
+for (const k of ["A", "B"]) {
+  const inp = $("in" + k);
+  inp.addEventListener("change", () => applySearch(k));
+  inp.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); applySearch(k); } });
+  inp.addEventListener("input", () => {
+    if (S.places.some(p => p.name === inp.value)) applySearch(k); });
+  $("tap" + k).onclick = () => setPick(k);
+}
+$("swap").onclick = () => {
+  [S.A, S.B] = [S.B, S.A]; [S.info.A, S.info.B] = [S.info.B, S.info.A];
+  for (const k of ["A", "B"]) { $("in" + k).value = ""; renderReadout(k); }
+  placePins(); note("Start and destination swapped.");
+};
+$("here").onclick = () => {
+  if (!navigator.geolocation) return note("This browser has no location " +
+    "service. Search for a road or tap the map instead.");
+  note("Finding your location");
+  navigator.geolocation.getCurrentPosition(p => {
+    const ll = [p.coords.latitude, p.coords.longitude];
+    if (!inBox(ll)) return note("Your location is outside the area this demo " +
+      `covers (${S.cor.name}), so the start was not changed. Search for a ` +
+      "road or tap the map.");
+    setPoint("A", ll);
+    setPick("B", "Start set to your location. Now set the destination.");
+  }, () => note("Location is unavailable. Browsers share it only on " +
+    "localhost or HTTPS, and only if you allow it. Search for a road or tap " +
+    "the map instead."));
+};
+
+/* ------------------------------- plan ------------------------------- */
+$("go").onclick = async () => {
+  $("planErr").hidden = true;
+  try {
+    const p = await api("/trips/plan", {origin: S.A, destination: S.B,
+      earliest: $("t0").value, latest: $("t1").value, site: S.site});
+    if (!p.ok) throw new Error(p.reason);
+    S.plan = p; S.sel = p.best.depart;
+    renderPlan();
+  } catch (e) {
+    $("result").hidden = true;
+    $("planErr").textContent = String(e.message || e);
+    $("planErr").hidden = false;
+  }
+};
+function renderPlan() {
+  const p = S.plan, b = p.best;
+  $("result").hidden = false;
+  $("leaveAt").textContent = p.leave_at.slice(0, 5);
+  const worst = p.options.reduce((a, o) =>
+    o.travel_time_s > a.travel_time_s ? o : a);
+  const saved = worst.travel_time_s - b.travel_time_s;
+  $("summary").textContent =
+    `Arrive about ${b.arrive}. ${Math.round(b.travel_time_s / 60)} min door ` +
+    `to door, around ${Math.round(b.expected_stops)} stop` +
+    `${Math.round(b.expected_stops) === 1 ? "" : "s"} driving unaided, ` +
+    `fewer with speed advice.` +
+    (saved >= 60 ? ` Leaving at ${worst.depart} instead would take ` +
+      `${Math.round(saved / 60)} min longer.` : "");
+  $("wave").textContent = p.wave_at_first_signal.length
+    ? `To ride the green wave, be at ${p.first_signal} at ` +
+      `${p.wave_at_first_signal[0]}. That means leaving at ${p.leave_at}.`
+    : "";
+  $("notes").replaceChildren(...p.notes.map(n => {
+    const li = document.createElement("li"); li.textContent = n; return li; }));
+  drawChart();
+  showSlot(b);
+  renderGreen();
+  $("result").scrollIntoView({behavior: "smooth", block: "start"});
+}
+const hm = s => hms(s).slice(0, 5);
+function renderGreen() {
+  const p = S.plan, g = p.green_corridor, card = $("gcCard");
+  const wins = p.windows_today || [];
+  card.hidden = !g && wins.length === 0;
+  if (card.hidden) return;
+  const list = $("winList");
+  list.replaceChildren(...wins.map(w => {
+    const li = document.createElement("li");
+    li.textContent = `Join ${w.enter_from.slice(0, 5)} to ${w.enter_to.slice(0, 5)}` +
+      ` (leave A ${w.leave_from.slice(0, 5)} to ${w.leave_to.slice(0, 5)})`;
+    return li; }));
+  $("winHead").hidden = wins.length === 0;
+  $("gcDemo").textContent = wins.length
+    ? "Schedule status: " + (S.ctx.hold_status || "") : "";
+  if (g && g.active) {
+    $("gcBadge").textContent = "Green corridor: no stops";
+    $("gcText").innerHTML =
+      `Join the corridor at <b>${g.entry_signal}</b> between <b>${g.enter_from}` +
+      `</b> and <b>${g.enter_to}</b>. From where you start, leave A between ` +
+      `<b>${g.leave_from}</b> and <b>${g.leave_to}</b>. Every signal on your ` +
+      `way is held green for ${Math.round(g.window_s / 60)} minutes, each ` +
+      `opening a little after the one before.`;
+    $("gcNote").textContent =
+      `Hold about ${Math.round(g.design_speed_kmph)} km/h. Anything from ` +
+      `${g.speed_lo_kmph} to ${g.speed_hi_kmph} km/h still meets green at ` +
+      `every signal if you leave at ${p.leave_at.slice(0, 5)}. Side streets ` +
+      `wait while it runs.`;
+    $("gcDemo").textContent = "Schedule status: " + g.approved_by + ".";
+  } else {
+    $("gcBadge").textContent = "Green corridor";
+    $("gcText").textContent = "No green corridor window falls inside the " +
+      "times you gave. Widen the range, or pick a window below.";
+    $("gcNote").textContent = "";
+    $("gcDemo").textContent = "Schedule status: " + (S.ctx.hold_status || "") + ".";
+  }
+  drawTSD();
+}
+function drawTSD() {
+  const g = S.plan.green_corridor, svg = $("tsd");
+  svg.replaceChildren();
+  if (!g || !g.active) return;
+  const ps = g.passes, W = 420, H = 230, L = 34, R = 8, T = 14, B = 28;
+  const t0 = Math.min(...ps.map(q => q.open_s)) - 90;
+  const t1 = Math.max(...ps.map(q => q.close_s)) + 90;
+  const dmax = Math.max(1, ...ps.map(q => q.dist_m));
+  const x = t => L + (t - t0) / (t1 - t0) * (W - L - R);
+  const y = d => T + 8 + d / dmax * (H - T - B - 16);
+  const step = Math.max(120, Math.ceil((t1 - t0) / 5 / 60) * 60);
+  for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
+    svg.append(el("line", {class: "grid", x1: x(t), x2: x(t), y1: T, y2: H - B}));
+    svg.append(el("text", {x: x(t), y: H - 8, "text-anchor": "middle"}, hm(t)));
+  }
+  const left = ps.map(q => `${x(q.open_s)},${y(q.dist_m)}`);
+  const right = ps.map(q => `${x(q.close_s)},${y(q.dist_m)}`);
+  svg.append(el("polygon", {class: "env", points: [...left, ...right.reverse()].join(" ")}));
+  svg.append(el("polyline", {class: "edge", points: left.join(" ")}));
+  svg.append(el("polyline", {class: "edge", points: ps.map(q => `${x(q.close_s)},${y(q.dist_m)}`).join(" ")}));
+  ps.forEach((q, i) => {
+    svg.append(el("rect", {class: "band", x: x(q.open_s), y: y(q.dist_m) - 6,
+      width: x(q.close_s) - x(q.open_s), height: 12, rx: 5}));
+    svg.append(el("text", {x: L - 9, y: y(q.dist_m) + 4, "text-anchor": "end"}, i + 1));
+  });
+  const v = g.design_speed_kmph / 3.6, te = ps[0].arrive_s - ps[0].dist_m / v;
+  const path = [[te, 0], ...ps.map(q => [q.arrive_s, q.dist_m])];
+  svg.append(el("polyline", {class: "you",
+    points: path.map(([t, d]) => `${x(t)},${y(d)}`).join(" ")}));
+  path.slice(1).forEach(([t, d]) =>
+    svg.append(el("circle", {class: "dot", cx: x(t), cy: y(d), r: 3.5})));
+  svg.append(el("text", {x: 0, y: 11},
+    "green bands per signal; the black line is you at the design speed"));
+}
+function drawChart() {
+  const svg = $("chart"), o = S.plan.options;
+  svg.replaceChildren();
+  const W = 420, H = 190, L = 30, R = 6, T = 22, B = 22;
+  const maxMin = Math.ceil(Math.max(...o.map(x => x.travel_time_s)) / 60 / 2) * 2;
+  const y = m => T + (H - T - B) * (1 - m / maxMin);
+  for (let m = 0; m <= maxMin; m += Math.max(2, Math.ceil(maxMin / 4 / 2) * 2)) {
+    svg.append(el("line", {class: "grid", x1: L, x2: W - R, y1: y(m), y2: y(m)}));
+    svg.append(el("text", {x: L - 5, y: y(m) + 4, "text-anchor": "end"}, m));
+  }
+  svg.append(el("text", {x: 0, y: 11}, "minutes"));
+  const bw = (W - L - R) / o.length, gap = Math.min(2, bw * 0.25);
+  o.forEach((s, i) => {
+    const m = s.travel_time_s / 60, best = s.depart === S.plan.best.depart;
+    const x = L + i * bw + gap / 2, top = y(m), w = Math.max(1, bw - gap);
+    const r = Math.min(4, w / 2);
+    const bar = el("path", {
+      class: "bar" + (best ? " best" : "") + (s.green ? " green" : "") +
+             (s.depart === S.sel ? " sel" : ""),
+      tabindex: 0, role: "button",
+      "aria-label": `${s.depart}: ${Math.round(m)} minutes`,
+      d: `M${x} ${y(0)}V${top + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}` +
+         `q${r} 0 ${r} ${r}V${y(0)}Z`});
+    const pick = () => { S.sel = s.depart; showSlot(s);
+      svg.querySelectorAll(".sel").forEach(e => e.classList.remove("sel"));
+      bar.classList.add("sel"); };
+    bar.addEventListener("pointerenter", pick);
+    bar.addEventListener("focus", pick);
+    bar.addEventListener("click", pick);
+    svg.append(bar);
+    if (best) svg.append(el("text", {class: "tag", x: x + w / 2, y: top - 6,
+      "text-anchor": i < 3 ? "start" : i > o.length - 4 ? "end" : "middle"},
+      "best " + s.depart));
+    if (s.depart.endsWith(":00") || (o.length <= 13 && s.depart.endsWith(":30")))
+      svg.append(el("text", {x: x + w / 2, y: H - 6, "text-anchor": "middle"},
+        s.depart));
+  });
+  const rows = o.map(s => `<tr><td>${s.depart}</td><td>${s.arrive}</td>` +
+    `<td>${Math.round(s.travel_time_s / 60)}</td>` +
+    `<td>${s.expected_stops.toFixed(1)}</td><td>${s.level}</td></tr>`).join("");
+  $("tbl").innerHTML = `<table><thead><tr><th>Leave</th><th>Arrive</th>` +
+    `<th>Minutes</th><th>Stops</th><th>Road</th></tr></thead>` +
+    `<tbody>${rows}</tbody></table>`;
+}
+function showSlot(s) {
+  const road = {free: "road is clear", busy: "road is busy",
+                jammed: "a queue has built up"}[s.level];
+  $("tip").innerHTML = (s.green ? '<span class="gcbadge">Green corridor</span>' : "") +
+    `Leave <b>${s.depart}</b>, arrive <b>${s.arrive}</b>: ` +
+    `<b>${mmss(s.travel_time_s)}</b> on the road, ` +
+    `${mmss(s.signal_delay_s)} of it waiting at signals; ${road} ` +
+    `(${Math.round(s.load * 100)}% of capacity).`;
+}
+
+/* ------------------------------- drive ------------------------------ */
+const D = {run: false, x: 4, follow: true, voice: false, gps: false,
+  pos: 0, v: 0, t: 0, t0: 0, stops: 0, moving: false, advice: null,
+  lastPoll: 0, lastSaid: "", dir: 1, watch: null, done: false,
+  phase: "access", acc: 0, egr: 0, cam: true, camXY: null, trail: [],
+  last: 0, pp: null, hdg: 0};
+const WALK_V = 5.0;      // m/s on the way to and from the corridor
+const lampAt = (j, t) => {
+  for (const [o, e] of (j.holds && j.holds[String(D.dir)]) || []) {
+    if (t >= o && t < e) return ["green", e - t];            // held green
+    if (t >= e && t < e + j.amber_s) return ["amber", e + j.amber_s - t];
+    if (t >= o - 6 && t < o) return ["red", o - t];          // cross street clears
+  }
+  const ph = (((t - j.offset_s) % j.cycle_s) + j.cycle_s) % j.cycle_s;
+  if (ph >= j.g0 && ph < j.g1) return ["green", j.g1 - ph];
+  if (ph >= j.g1 && ph < j.g1 + j.amber_s) return ["amber", j.g1 + j.amber_s - ph];
+  return ["red", ((j.g0 - ph) % j.cycle_s + j.cycle_s) % j.cycle_s];
+};
+const ahead = () => S.cor.junctions
+  .filter(j => (j.dist_m - D.pos) * D.dir > 0.5)
+  .sort((a, b) => (a.dist_m - b.dist_m) * D.dir);
+
+function startDrive() {
+  const m = S.plan.match, lv = S.plan.leave_at.split(":").map(Number);
+  D.dir = m.direction; D.pos = m.entry_dist_m; D.v = WALK_V; D.stops = 0;
+  D.moving = false; D.done = false; D.advice = null; D.lastSaid = "";
+  D.phase = m.access_m > 1 ? "access" : "corridor"; D.acc = 0; D.egr = 0;
+  D.t0 = D.t = lv[0] * 3600 + lv[1] * 60 + lv[2];
+  $("plan").style.display = "none"; $("drive").style.display = "block";
+  window.scrollTo(0, 0);
+  drawStrip(); buildDriveMap();
+  if (!D.run) { D.run = true; D.last = performance.now(); requestAnimationFrame(frame); }
+}
+$("startDrive").onclick = async () => {
+  const m = S.plan.match;
+  api("/trips/commit", {corridor_id: m.corridor_id, direction: m.direction,
+                        depart_s: S.plan.best.depart_s}).catch(() => {});
+  startDrive();
+};
+$("again").onclick = startDrive;
+$("back").onclick = () => { D.run = false; stopGps();
+  $("drive").style.display = "none"; $("plan").style.display = "block"; };
+$("follow").onclick = e => { D.follow = !D.follow;
+  e.target.setAttribute("aria-pressed", D.follow); };
+$("voice").onclick = e => { D.voice = !D.voice;
+  e.target.setAttribute("aria-pressed", D.voice); };
+document.querySelectorAll("#speedRow [data-x]").forEach(b => b.onclick = () => {
+  D.x = +b.dataset.x;
+  document.querySelectorAll("#speedRow [data-x]").forEach(o =>
+    o.setAttribute("aria-pressed", o === b)); });
+
+async function poll(extra) {
+  const m = S.plan.match;
+  const q = `corridor_id=${m.corridor_id}&direction=${D.dir}` + extra;
+  try {
+    const a = await api("/trips/advice?" + q);
+    D.advice = a; $("driveErr").hidden = true;
+    return a;
+  } catch (e) {
+    $("driveErr").textContent = "Lost contact with the advice service. " +
+      "Drive to what you see."; $("driveErr").hidden = false;
+    D.advice = null;
+  }
+}
+function frame(now) {
+  if (!D.run) return;
+  const real = Math.min(0.1, (now - D.last) / 1000); D.last = now;
+  if (!D.gps && D.phase !== "done") {
+    let left = real * D.x;
+    while (left > 1e-6) { const dt = Math.min(0.25, left); step(dt); left -= dt; }
+    if (now - D.lastPoll > 350) { D.lastPoll = now;
+      poll(`&dist_m=${D.pos.toFixed(1)}&t=${D.t.toFixed(1)}`); }
+  }
+  render(); updateMap();
+  requestAnimationFrame(frame);
+}
+function step(dt) {
+  const m = S.plan.match;
+  if (D.phase === "access") {                 // from A to the corridor
+    D.v = WALK_V; D.acc += D.v * dt; D.t += dt;
+    if (D.acc >= m.access_m) { D.acc = m.access_m; D.phase = "corridor"; }
+    return;
+  }
+  if (D.phase === "egress") {                 // from the corridor to B
+    D.v = WALK_V; D.egr += D.v * dt; D.t += dt;
+    if (D.egr >= m.egress_m) { D.egr = m.egress_m; D.phase = "done";
+                               D.done = true; D.v = 0; }
+    return;
+  }
+  const lim = S.ctx.speed_limit_kmph / 3.6, nx = ahead()[0];
+  const exit = m.exit_dist_m;
+  let vt = lim;
+  const a = D.advice && D.advice.rows[0];
+  if (D.follow && a && nx && a.junction_id === nx.id &&
+      (a.action === "ease_off" || a.action === "green_corridor"))
+    vt = Math.min(lim, a.advised_speed_kmph / 3.6);
+  let braking = false;
+  if (nx && (nx.dist_m - exit) * D.dir <= 0) {
+    const d = Math.abs(nx.dist_m - D.pos) - 4, [state] = lampAt(nx, D.t);
+    const canStop = d > D.v * D.v / (2 * 3.5);
+    if (state === "red" || (state === "amber" && canStop)) {
+      if (d <= D.v * D.v / (2 * 2.2) + 3) {
+        braking = true;
+        D.v = d < 0.6 ? 0 : Math.max(0, D.v - Math.min(4.5,
+          D.v * D.v / (2 * Math.max(d, 0.5))) * dt);
+      }
+    }
+  }
+  if (!braking) D.v = D.v < vt ? Math.min(vt, D.v + 1.6 * dt)
+                               : Math.max(vt, D.v - 1.6 * dt);
+  if (D.v > 1.5) D.moving = true;
+  if (D.v < 0.2 && D.moving) { D.moving = false; D.stops++; }
+  D.pos += D.dir * D.v * dt; D.t += dt;
+  if ((exit - D.pos) * D.dir <= 0) {
+    D.pos = exit;
+    if (m.egress_m > 1) { D.phase = "egress"; D.v = WALK_V; }
+    else { D.phase = "done"; D.done = true; D.v = 0; }
+  }
+}
+function say(text) {
+  if (!D.voice || !window.speechSynthesis || text === D.lastSaid) return;
+  D.lastSaid = text; speechSynthesis.cancel();
+  speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+}
+function render() {
+  const a = D.advice && D.advice.rows[0], R = $("roundel");
+  const nx = ahead()[0];
+  $("clock").textContent = (D.gps ? "Live, " : "Simulated, ") + hms(D.t);
+  $("sStops").textContent = D.stops;
+  $("sTime").textContent = mmss(D.t - D.t0);
+  $("sSpeed").textContent = Math.round(D.v * 3.6);
+  let words = null, num = null, msg = "";
+  const m = S.plan.match;
+  if (D.done) { words = "Arrived";
+    msg = `${D.stops} stop${D.stops === 1 ? "" : "s"} on the corridor, ` +
+          `${mmss(D.t - D.t0)} door to door.`; }
+  else if (D.phase === "access") { words = "To the corridor";
+    msg = `${Math.max(0, Math.round(m.access_m - D.acc))} m to the blue ` +
+          `road. Speed advice starts there.`; }
+  else if (D.phase === "egress") { words = "Nearly there";
+    msg = `${Math.max(0, Math.round(m.egress_m - D.egr))} m to your ` +
+          `destination.`; }
+  else if (!a) { words = "No advice"; msg = "Waiting for the advice service."; }
+  else if (a.action === "no_advice") { words = "No advice"; msg = a.message; }
+  else if (a.action === "prepare_to_stop") { words = "Stop ahead"; msg = a.message; }
+  else if (a.action === "at_signal") { words = "At signal"; msg = a.message; }
+  else { num = a.advised_speed_kmph; msg = a.message; }
+  R.classList.toggle("words", words != null);
+  R.classList.toggle("stopping", D.phase === "corridor" && !!a &&
+                                 a.action === "prepare_to_stop");
+  $("num").textContent = words ?? Math.round(num);
+  $("unit").textContent = words ? "" : "km/h";
+  $("msg").textContent = msg;
+  if (D.phase === "corridor" && a) say(msg);
+  if (nx && D.phase !== "egress" && !D.done) {
+    const mode = D.advice ? D.advice.modes[nx.id] : "CENTRAL_PLAN";
+    const known = mode === "CENTRAL_PLAN", [st, left] = lampAt(nx, D.t);
+    $("lamp").className = "lamp" + (known ? " " + st : "");
+    $("nextName").textContent = nx.name;
+    $("nextInfo").textContent = `${Math.round(Math.abs(nx.dist_m - D.pos))} m ahead, ` +
+      (known ? `${st} for ${Math.ceil(left)} s` : "timing unknown (local control)");
+  } else {
+    $("lamp").className = "lamp"; $("nextName").textContent = D.done ? "Trip complete" : "No more signals";
+    $("nextInfo").textContent = "";
+  }
+  updateStrip();
+}
+let stripX;
+function drawStrip() {
+  const svg = $("strip"), m = S.plan.match;
+  svg.replaceChildren();
+  const lo = Math.min(m.entry_dist_m, m.exit_dist_m),
+        hi = Math.max(m.entry_dist_m, m.exit_dist_m);
+  stripX = d => 14 + (D.dir > 0 ? (d - lo) : (hi - d)) / (hi - lo) * 392;
+  svg.append(el("line", {class: "track", x1: 14, x2: 406, y1: 26, y2: 26}));
+  S.cor.junctions.filter(j => j.dist_m >= lo && j.dist_m <= hi).forEach((j, i) => {
+    svg.append(el("circle", {id: "l_" + j.id, cx: stripX(j.dist_m), cy: 26,
+                             r: 8, stroke: "var(--card)", "stroke-width": 2}));
+    const n = S.cor.junctions.filter(q => q.dist_m >= lo && q.dist_m <= hi).length;
+    if (n <= 14 || i % 5 === 0 || i === n - 1)
+      svg.append(el("text", {x: stripX(j.dist_m), y: 54}, i + 1));
+  });
+  svg.append(el("path", {class: "car", id: "car", d: "M-7 -9h9l6 9-6 9h-9z"}));
+}
+function updateStrip() {
+  for (const j of S.cor.junctions) {
+    const e = document.getElementById("l_" + j.id);
+    if (!e) continue;
+    const known = !D.advice || D.advice.modes[j.id] === "CENTRAL_PLAN";
+    const st = lampAt(j, D.t)[0];
+    e.setAttribute("fill", !known ? "var(--off)" : st === "green" ? "var(--go)"
+      : st === "amber" ? "var(--amber)" : "var(--stop)");
+  }
+  $("car").setAttribute("transform", `translate(${stripX(D.pos)},8)`);
+}
+
+/* ----------------------------- live drive map ----------------------- */
+function mkPath(ll) {                       // lat/lon list -> {pts, cum, len}
+  const pts = ll.map(([la, lo]) => proj(la, lo)), cum = [0];
+  for (let i = 1; i < pts.length; i++)
+    cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0],
+                                     pts[i][1] - pts[i - 1][1]));
+  return {pts, cum, len: cum[cum.length - 1]};
+}
+function pointAt(pp, f) {
+  if (!pp || pp.pts.length === 0) return [0, 0];
+  const d = Math.max(0, Math.min(1, f)) * pp.len;
+  let i = 1;
+  while (i < pp.cum.length - 1 && pp.cum[i] < d) i++;
+  const a = pp.pts[i - 1], b = pp.pts[i] || a, seg = pp.cum[i] - pp.cum[i - 1];
+  const u = seg > 0 ? (d - pp.cum[i - 1]) / seg : 0;
+  return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
+}
+function pathAt(pos) {                       // along the real road geometry
+  const P = S.cor.path, C = S.cor.path_cum;
+  if (pos <= C[0]) return P[0];
+  let lo = 0, hi = C.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; (C[m] <= pos ? lo = m : hi = m); }
+  const u = (pos - C[lo]) / ((C[hi] - C[lo]) || 1);
+  return [P[lo][0] + (P[hi][0] - P[lo][0]) * u, P[lo][1] + (P[hi][1] - P[lo][1]) * u];
+}
+function corridorPts(a, b) {                 // polyline between two distances, in order
+  if (!(S.cor.path && S.cor.path.length)) return null;
+  const C = S.cor.path_cum, lo = Math.min(a, b), hi = Math.max(a, b);
+  const pts = [pathAt(lo)];
+  for (let i = 0; i < C.length; i++) if (C[i] > lo && C[i] < hi) pts.push(S.cor.path[i]);
+  pts.push(pathAt(hi));
+  return a <= b ? pts : pts.reverse();
+}
+function corridorLL(pos) {                  // distance along corridor -> lat/lon
+  if (S.cor.path && S.cor.path.length) return pathAt(pos);
+  const js = S.cor.junctions;
+  if (pos <= js[0].dist_m) return [js[0].lat, js[0].lon];
+  for (let i = 1; i < js.length; i++) {
+    if (pos <= js[i].dist_m) {
+      const a = js[i - 1], b = js[i], u = (pos - a.dist_m) / (b.dist_m - a.dist_m);
+      return [a.lat + (b.lat - a.lat) * u, a.lon + (b.lon - a.lon) * u];
+    }
+  }
+  const z = js[js.length - 1]; return [z.lat, z.lon];
+}
+function buildDriveMap() {
+  const svg = $("dmap"), m = S.plan.match;
+  svg.replaceChildren();
+  baseLayers(svg, "m_");
+  // the whole route: A -> corridor -> B
+  const inside = S.cor.junctions.map(j => j.dist_m)
+    .filter(d => (d - m.entry_dist_m) * D.dir > 0 && (m.exit_dist_m - d) * D.dir > 0)
+    .sort((a, b) => (a - b) * D.dir);
+  const cor = corridorPts(m.entry_dist_m, m.exit_dist_m)
+    || [m.entry_dist_m, ...inside, m.exit_dist_m].map(corridorLL);
+  const acc = m.access_path.length ? m.access_path : [S.A, m.entry_point];
+  const egr = m.egress_path.length ? m.egress_path : [m.exit_point, S.B];
+  D.pp = {acc: mkPath(acc), egr: mkPath(egr)};
+  const whole = [...acc, ...cor, ...egr].map(([la, lo]) =>
+    proj(la, lo).map(v => v.toFixed(1)).join(" "));
+  svg.append(el("path", {class: "route", d: "M" + whole.join("L")}));
+  D.trail = [];
+  D.trailEl = el("polyline", {class: "trail", points: ""});
+  svg.append(D.trailEl);
+  D.ends = {};
+  for (const [k, ll] of [["A", acc[0]], ["B", egr[egr.length - 1]]]) {
+    const [x, y] = proj(...ll);
+    const g = el("g", {class: "end"});
+    g.append(el("circle", {r: 1}), el("text", {y: 1}, k));
+    g.setAttribute("transform", `translate(${x},${y})`);
+    svg.append(g); D.ends[k] = {g, x, y};
+  }
+  D.carEl = el("g", {class: "vcar"});
+  D.carEl.append(el("rect", {class: "body", x: -13, y: -7, width: 26, height: 14, rx: 5}),
+                 el("rect", {class: "glass", x: 1, y: -5, width: 7, height: 10, rx: 2}));
+  svg.append(D.carEl);
+  D.camXY = null; D.carXY = null;
+}
+function carXY() {
+  const m = S.plan.match;
+  if (D.phase === "access")
+    return pointAt(D.pp.acc, m.access_m > 0 ? D.acc / m.access_m : 1);
+  if (D.phase === "egress" || D.phase === "done")
+    return pointAt(D.pp.egr, m.egress_m > 0 ? D.egr / m.egress_m : 1);
+  return proj(...corridorLL(D.pos));
+}
+function updateMap() {
+  if (!D.carEl || !D.pp) return;
+  const xy = carXY(), prev = D.carXY;
+  if (prev && Math.hypot(xy[0] - prev[0], xy[1] - prev[1]) > 0.35)
+    D.hdg = Math.atan2(xy[1] - prev[1], xy[0] - prev[0]) * 180 / Math.PI;
+  if (!prev || Math.hypot(xy[0] - prev[0], xy[1] - prev[1]) > 0.35) D.carXY = xy;
+  // trail
+  const tl = D.trail, last = tl[tl.length - 1];
+  if (!last || Math.hypot(xy[0] - last[0], xy[1] - last[1]) > 1.5) {
+    tl.push(xy); if (tl.length > 900) tl.shift();
+    D.trailEl.setAttribute("points", tl.map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" "));
+  }
+  // camera: follow the car, or the whole map
+  const aspect = 3 / 4, vw = D.cam ? 330 : S.W, vh = D.cam ? vw * aspect : S.H;
+  const k = vw / 330;                       // keep glyphs readable at any zoom
+  let cx = xy[0], cy = xy[1];
+  if (D.cam) {
+    cx = Math.max(vw / 2, Math.min(S.W - vw / 2, cx));
+    cy = Math.max(vh / 2, Math.min(S.H - vh / 2, cy));
+    if (D.camXY) { cx = D.camXY[0] + (cx - D.camXY[0]) * 0.2;
+                   cy = D.camXY[1] + (cy - D.camXY[1]) * 0.2; }
+    D.camXY = [cx, cy];
+    $("dmap").setAttribute("viewBox", `${cx - vw / 2} ${cy - vh / 2} ${vw} ${vh}`);
+  } else {
+    $("dmap").setAttribute("viewBox", `0 0 ${S.W} ${S.H}`);
+    D.camXY = null;
+  }
+  D.carEl.setAttribute("transform",
+    `translate(${xy[0].toFixed(1)},${xy[1].toFixed(1)}) rotate(${D.hdg.toFixed(0)}) scale(${(k * 0.9).toFixed(2)})`);
+  D.carEl.classList.toggle("stopped", D.phase === "corridor" && D.v < 0.3 && !D.done);
+  for (const key of ["A", "B"]) {
+    const e = D.ends[key];
+    e.g.setAttribute("transform", `translate(${e.x},${e.y}) scale(${(k * 1).toFixed(2)})`);
+    e.g.firstChild.setAttribute("r", 14);
+    e.g.lastChild.setAttribute("y", 5.5);
+  }
+  for (const j of S.cor.junctions) {
+    const c = document.getElementById("m_" + j.id); if (!c) continue;
+    const known = !D.advice || D.advice.modes[j.id] === "CENTRAL_PLAN";
+    const st = lampAt(j, D.t)[0];
+    c.style.fill = !known ? "var(--off)" : st === "green" ? "var(--go)"
+      : st === "amber" ? "var(--amber)" : "var(--stop)";
+    c.setAttribute("r", 9 * Math.max(1, k * 0.8));
+  }
+}
+$("cam").onclick = e => { D.cam = !D.cam;
+  e.target.textContent = D.cam ? "Follow the car" : "Whole map";
+  e.target.setAttribute("aria-pressed", D.cam); };
+
+/* GPS: the phone reports where it is; the service does the rest */
+function stopGps() {
+  if (D.watch != null) navigator.geolocation.clearWatch(D.watch);
+  D.watch = null; D.gps = false; $("gps").setAttribute("aria-pressed", false);
+}
+$("gps").onclick = () => {
+  if (D.gps) return stopGps();
+  if (!navigator.geolocation) {
+    $("driveErr").textContent = "This browser has no location service.";
+    $("driveErr").hidden = false; return;
+  }
+  D.gps = true; $("gps").setAttribute("aria-pressed", true);
+  D.phase = "corridor"; D.done = false;
+  D.watch = navigator.geolocation.watchPosition(async p => {
+    const a = await poll(`&lat=${p.coords.latitude}&lon=${p.coords.longitude}`);
+    if (a) { D.pos = a.position_m; D.t = a.now_s;
+             D.v = p.coords.speed || 0; }
+  }, () => { stopGps();
+    $("driveErr").textContent = "Location is unavailable. Browsers share " +
+      "it only on localhost or HTTPS, and only if you allow it.";
+    $("driveErr").hidden = false; },
+  {enableHighAccuracy: true, maximumAge: 1000});
+};
+
+/* ------------------------------- boot ------------------------------- */
+async function loadSite(id) {
+  const tok = S.siteTok = (S.siteTok || 0) + 1;
+  D.run = false; stopGps();
+  $("go").disabled = true;                       // no planning on half-loaded data
+  $("drive").style.display = "none"; $("plan").style.display = "block";
+  $("result").hidden = true; $("planErr").hidden = true;
+  document.querySelectorAll("#sites button").forEach(b =>
+    b.setAttribute("aria-pressed", b.dataset.id === id));
+  const q = "?site=" + encodeURIComponent(id);
+  const ctx = await api("/advisor/context" + q);
+  const roads = (await api("/advisor/map" + q).catch(() => ({roads: []}))).roads;
+  if (tok !== S.siteTok) return;                 // a newer choice won
+  S.plan = null; S.site = id; S.info = {};
+  S.ctx = ctx; S.cor = ctx.corridors[0];
+  setupProjection(S.ctx.bbox);
+  drawMap(roads);
+  S.places = [];
+  try {
+    S.places = (await api("/advisor/places" + q)).places;
+    $("placeList").replaceChildren(...S.places.map(p => {
+      const o = document.createElement("option"); o.value = p.name; return o; }));
+  } catch (e) { /* search stays empty; tapping still works */ }
+  try {                                      // what the schedule's status is
+    const h = (await api("/holds" + q)).holds;
+    S.ctx.hold_status = h.length ? h[0].approved_by : "no schedule";
+  } catch (e) { S.ctx.hold_status = ""; }
+  const dt = S.cor.default_trip;
+  S.A = dt.origin; S.B = dt.destination;
+  placePins();
+  if (tok !== S.siteTok) return;
+  setPick("A", "Example trip loaded. Tap the map to move the start, or " +
+    "search for a road.");
+  await Promise.all([setPoint("A", S.A), setPoint("B", S.B)]);
+  if (tok === S.siteTok) $("go").disabled = false;
+}
+(async () => {
+  try {
+    const r = await api("/sites");
+    S.sites = r.sites;
+    $("sites").replaceChildren(...r.sites.map(st => {
+      const b = document.createElement("button");
+      b.dataset.id = st.id; b.setAttribute("aria-pressed", "false");
+      b.innerHTML = `${st.name}<small>${st.signals} signals, ` +
+        `${(st.length_m / 1000).toFixed(1)} km</small>`;
+      b.onclick = () => loadSite(st.id).catch(e => {
+        $("planErr").textContent = String(e.message || e);
+        $("planErr").hidden = false; });
+      return b;
+    }));
+    const want = new URLSearchParams(location.search).get("site");
+    await loadSite(want && r.sites.some(x => x.id === want)
+                   ? want : (r.default || r.sites[0].id));
+  } catch (e) {
+    $("planErr").textContent = `The app could not load (${e.message}). If the ` +
+      "server is not running, start it with: python run_app.py";
+    $("planErr").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Normal flow and green corridor</title>
+<style>
+:root{--bg:#10202c;--panel:#17293a;--panel2:#1d3246;--line:#2b4358;--ink:#e8eff5;--mute:#8fa6b8;
+  --sky:#55c2ff;--go:#3fd68a;--amb:#f4b73f;--stop:#f0675d;--r:6px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font:14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+header{height:46px;display:flex;align-items:center;gap:14px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:15px;margin:0;font-weight:650}
+header a{color:var(--sky);text-decoration:none;font-size:13px}
+.sp{flex:1}
+.note{color:var(--mute);font-size:12px}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:var(--r);padding:5px 11px;cursor:pointer}
+.btn:hover{border-color:var(--sky)} .btn.on{background:#1b6f9c;border-color:#2a8cc0}
+#bar{display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+#bar input[type=range]{flex:1}
+#clk{min-width:84px;text-align:right;font-weight:600}
+#app{display:grid;grid-template-rows:64px 1fr auto;height:calc(100% - 46px - 49px)}
+#race{border-bottom:1px solid var(--line);position:relative;background:var(--panel)}
+#raceC{width:100%;height:100%;display:block}
+#panels{display:grid;grid-template-columns:1fr 1fr;min-height:0}
+.pn{position:relative;min-width:0;min-height:0;border-right:1px solid var(--line)}
+.pn:last-child{border-right:0}
+.pn canvas{width:100%;height:100%;display:block}
+.pn h2{position:absolute;left:12px;top:8px;margin:0;font-size:14px;font-weight:650;background:#10202cd0;padding:3px 9px;border-radius:var(--r);border:1px solid var(--line)}
+.pn h2.g{border-color:#216b49}
+.st{position:absolute;left:12px;bottom:10px;background:#10202ce0;border:1px solid var(--line);border-radius:var(--r);padding:6px 10px;font-size:12.5px;line-height:1.55}
+.st b{font-weight:650}
+#sum{padding:8px 14px;border-top:1px solid var(--line);background:var(--panel);font-size:12.5px}
+#sum table{border-collapse:collapse}
+#sum td,#sum th{padding:2px 14px 2px 0;text-align:left;font-weight:400}
+#sum th{color:var(--mute)}
+#msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:var(--bg);z-index:5;text-align:center;padding:30px}
+.lg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 10px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Normal flow and green corridor</h1>
+  <span class="note" id="sub"></span><span class="sp"></span>
+  <span class="note lg"><i style="background:#cfe0ee"></i>moving<i style="background:var(--stop)"></i>stopped<i style="background:#e0a85a"></i>side street<i style="background:var(--sky);width:12px;height:12px"></i>probe car</span>
+  <a href="/console">Console</a>
+</header>
+<div id="bar">
+  <button class="btn" id="play">Pause</button>
+  <span class="note">Speed</span>
+  <span id="spd"></span>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <span id="clk">0:00</span>
+  <span class="note">Camera</span>
+  <button class="btn on" id="camF">Follow car</button><button class="btn" id="camO">Whole route</button>
+  <button class="btn" id="zin">+</button><button class="btn" id="zout">-</button>
+</div>
+<div id="app">
+  <div id="race"><canvas id="raceC"></canvas></div>
+  <div id="panels">
+    <div class="pn"><h2>Normal flow (today)</h2><canvas id="c0"></canvas><div class="st" id="s0"></div></div>
+    <div class="pn"><h2 class="g">Green corridor</h2><canvas id="c1"></canvas><div class="st" id="s1"></div></div>
+  </div>
+  <div id="sum"></div>
+</div>
+<div id="msg"><div id="msgT">Loading the replay…</div></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mmss=s=>{const a=Math.abs(Math.round(s));return (s<0?"-":"")+Math.floor(a/60)+":"+String(a%60).padStart(2,"0");};
+const cid=new URLSearchParams(location.search).get("c")||"MAJ-KRP";
+let DSIDE=1, M=null, TR=[null,null], G=null, roads=[], T=0, playing=true, speed=5, cam="follow", scale=0.3, last=performance.now();
+const KMH=3.6;
+
+// ------------------------------------------------------------- load
+async function boot(){
+  try{
+    const r=await fetch("/compare/replay/"+encodeURIComponent(cid));
+    if(!r.ok){let j=null;try{j=await r.json();}catch(e){} throw new Error((j&&j.detail)||("HTTP "+r.status));}
+    M=await r.json(); DSIDE=M.drive_side==="right"?-1:1;
+  }catch(e){ $("#msgT").innerHTML="<b>No replay for "+esc(cid)+"</b><br><span class='note'>"+esc(e.message)+"</span>"; return; }
+  $("#ttl").textContent=M.name;
+  $("#sub").textContent=`${(M.cum[M.cum.length-1]/1000).toFixed(1)} km, ${M.junctions.length} signals · one ${Math.round(M.len_s/60)}-minute window · ${M.main_vph} veh/h on the main road, ${M.cross_vph} veh/h on side streets · SUMO, mixed traffic`;
+  buildGeom(); TR=[decode(M.normal),decode(M.hold)];
+  try{ const [a,b]=await Promise.all([fetch("/ops/basemap?level=1").then(r=>r.json()),fetch("/ops/basemap?level=2").then(r=>r.json())]);
+    buildRoads(a.roads.concat(b.roads)); }catch(e){}
+  summary(); T=M.open_s-40; $("#msg").style.display="none"; size(); requestAnimationFrame(loop);
+}
+function decode(pk){
+  const o={nb:[],sb:[],cr:[],p:pk.p,s:pk.s,h:pk.h};
+  for(const k of ["nb","sb"]) for(const row of pk.tracks[k]){ const f0=row[0],n=row.length-1,v=new Float32Array(n); let a=0; for(let i=0;i<n;i++){a+=row[i+1];v[i]=a;} o[k].push({f0,v}); }
+  for(const row of pk.tracks.cr){ const j=row[0],f0=row[1],n=row.length-2,v=new Float32Array(n); let a=0; for(let i=0;i<n;i++){a+=row[i+2];v[i]=a;} o.cr.push({j,f0,v}); }
+  return o;
+}
+
+// ------------------------------------------------------------- geometry (planar metres)
+let LAT0,LON0,KX,PX=[],PY=[],TX=[],TY=[],STEP=4,JP=[];
+function buildGeom(){
+  const p=M.path; LAT0=p[0][0]; LON0=p[0][1]; KX=111320*Math.cos(LAT0*Math.PI/180);
+  const xy=p.map(q=>[(q[1]-LON0)*KX,(q[0]-LAT0)*111320]);
+  const L=M.cum[M.cum.length-1]; let k=0;
+  for(let d=0;d<=L+STEP;d+=STEP){ while(k<M.cum.length-2&&M.cum[k+1]<d) k++;
+    const u=Math.min(1,Math.max(0,(d-M.cum[k])/((M.cum[k+1]-M.cum[k])||1))); PX.push(xy[k][0]+(xy[k+1][0]-xy[k][0])*u); PY.push(xy[k][1]+(xy[k+1][1]-xy[k][1])*u); }
+  for(let i=0;i<PX.length;i++){ const a=Math.max(0,i-2),b=Math.min(PX.length-1,i+2); let dx=PX[b]-PX[a],dy=PY[b]-PY[a]; const n=Math.hypot(dx,dy)||1; TX.push(dx/n);TY.push(dy/n); }
+  M.junctions.forEach(j=>JP.push(at(j.along,0)));
+}
+function at(d,lat){ // along-distance and lateral offset (m, + = left of travel) -> planar [x,y]
+  const L=(PX.length-1)*STEP; d=Math.max(0,Math.min(L,d)); const f=d/STEP,i=Math.floor(f),u=f-i,i2=Math.min(PX.length-1,i+1);
+  const x=PX[i]+(PX[i2]-PX[i])*u, y=PY[i]+(PY[i2]-PY[i])*u, tx=TX[i],ty=TY[i];
+  return [x-ty*lat, y+tx*lat, tx, ty];
+}
+function buildRoads(rs){
+  const cells=new Set(); for(let i=0;i<PX.length;i+=25) for(let a=-2;a<=2;a++) for(let b=-2;b<=2;b++) cells.add((Math.floor(PX[i]/500)+a)+","+(Math.floor(PY[i]/500)+b));
+  for(const r of rs){ const pts=[]; let keep=false;
+    for(const q of r.p){ const x=(q[1]-LON0)*KX,y=(q[0]-LAT0)*111320; pts.push(x,y); if(!keep&&cells.has(Math.floor(x/500)+","+Math.floor(y/500))) keep=true; }
+    if(!keep) continue; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let i=0;i<pts.length;i+=2){x0=Math.min(x0,pts[i]);x1=Math.max(x1,pts[i]);y0=Math.min(y0,pts[i+1]);y1=Math.max(y1,pts[i+1]);}
+    roads.push({c:r.c,p:pts,b:[x0,y0,x1,y1]}); }
+}
+
+// ------------------------------------------------------------- canvases
+const CV=[$("#c0"),$("#c1")], CX=CV.map(c=>c.getContext("2d")), RC=$("#raceC"), RX=RC.getContext("2d");
+function fit(c){const r=c.getBoundingClientRect(),dp=devicePixelRatio||1;c.width=Math.max(1,r.width*dp);c.height=Math.max(1,r.height*dp);c.getContext("2d").setTransform(dp,0,0,dp,0,0);return r;}
+function size(){ CV.forEach(fit); fit(RC); }
+addEventListener("resize",size);
+
+// ------------------------------------------------------------- state at time T
+function frameAt(){ const f=(T-M.t0)/M.dt; const i=Math.max(0,Math.min(M.frames-1,Math.floor(f))); return [i,Math.max(0,Math.min(1,f-i))]; }
+function probeAlong(k,i,a){ const p=TR[k].p; const p0=p[i]; if(p0<0) return -1; const p1=i+1<p.length?p[i+1]:-1; return p1<0?p0:p0+(p1-p0)*a; }
+function camCenter(k,i,a){
+  if(cam==="follow"){ const d=probeAlong(k,i,a); const along=d>=0?d:(T<M.probe_depart?M.junctions[0].along:M.cum[M.cum.length-1]); const q=at(along,0); return [q[0],q[1],scale]; }
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9; for(let i=0;i<PX.length;i+=10){x0=Math.min(x0,PX[i]);x1=Math.max(x1,PX[i]);y0=Math.min(y0,PY[i]);y1=Math.max(y1,PY[i]);}
+  const r=CV[k].getBoundingClientRect(); return [(x0+x1)/2,(y0+y1)/2,Math.min(r.width/(x1-x0+600),r.height/(y1-y0+600))];
+}
+const SC={0:"#f0675d",1:"#f4b73f",2:"#3fd68a"};
+function draw(k){
+  const c=CV[k], g=CX[k], r=c.getBoundingClientRect(); g.clearRect(0,0,r.width,r.height);
+  const [i,a]=frameAt(); const [cx,cy,sc]=camCenter(k,i,a);
+  const S=(x,y)=>[(x-cx)*sc+r.width/2,-(y-cy)*sc+r.height/2];
+  const hx=r.width/2/sc+100, hy=r.height/2/sc+100;
+  g.lineJoin="round"; g.lineCap="round";
+  for(const [cls,col,w] of [[2,"#243a4d",1],[1,"#2f4a5f",1.2],[0,"#3b5c75",1.8]]){ g.strokeStyle=col; g.lineWidth=w; g.beginPath();
+    for(const e of roads){ if(e.c!==cls) continue; const b=e.b; if(b[2]<cx-hx||b[0]>cx+hx||b[3]<cy-hy||b[1]>cy+hy) continue;
+      const p=e.p; let q=S(p[0],p[1]); g.moveTo(q[0],q[1]); for(let j=2;j<p.length;j+=2){q=S(p[j],p[j+1]);g.lineTo(q[0],q[1]);} }
+    g.stroke(); }
+  // corridor line
+  g.strokeStyle="#55c2ff55"; g.lineWidth=Math.max(3,8*sc); g.beginPath();
+  for(let j=0;j<PX.length;j++){ const q=S(PX[j],PY[j]); j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); } g.stroke();
+  const T0=TR[k], rad=Math.max(1.6,Math.min(4.2,2.4*sc*2.2));
+  const dot=(x,y,col,rr)=>{ const q=S(x,y); if(q[0]<-8||q[0]>r.width+8||q[1]<-8||q[1]>r.height+8) return; g.fillStyle=col; g.beginPath(); g.arc(q[0],q[1],rr,0,7); g.fill(); };
+  // vehicles
+  const lerpv=(t)=>{ const idx=i-t.f0; if(idx<0||idx>=t.v.length) return null; const p0=t.v[idx]; const p1=idx+1<t.v.length?t.v[idx+1]:p0; return [p0+(p1-p0)*a, Math.abs(p1-p0)<0.9&&Math.abs(idx>0?p0-t.v[idx-1]:0)<0.9]; };
+  for(const [kind,lat,col] of [["sb",-4,"#7f95a8"],["nb",4,"#cfe0ee"]]) for(const t of T0[kind]){ const v=lerpv(t); if(!v) continue;
+    const q=at(v[0],lat*DSIDE); dot(q[0],q[1],v[1]?"#f0675d":col,rad); }
+  for(const t of T0.cr){ const v=lerpv(t); if(!v) continue; const jp=JP[t.j]; const tx=jp[2],ty=jp[3];
+    dot(jp[0]-ty*v[0]+tx*3, jp[1]+tx*v[0]+ty*3,v[1]?"#f0675d":"#e0a85a",Math.max(1.3,rad-0.4)); }
+  // signals
+  const sg=T0.s[i], held=(j)=>k===1&&T>=M.junctions[j].win[0]-6&&T<M.junctions[j].win[1];
+  M.junctions.forEach((j,n)=>{ const q=S(JP[n][0],JP[n][1]); if(q[0]<-20||q[0]>r.width+20||q[1]<-20||q[1]>r.height+20) return;
+    const m=+sg[2*n], x=+sg[2*n+1];
+    if(held(n)){ g.fillStyle="#3fd68a55"; g.beginPath(); g.arc(q[0],q[1],13,0,7); g.fill(); }
+    g.fillStyle=SC[m]; g.strokeStyle=held(n)?"#fff":"#0a141c"; g.lineWidth=held(n)?2.5:2; g.beginPath(); g.arc(q[0],q[1],6,0,7); g.fill(); g.stroke();
+    const l=JP[n]; for(const sgn of [-1,1]){ const cq=S(l[0]-l[3]*sgn*14,l[1]+l[2]*sgn*14); g.fillStyle=SC[x]; g.beginPath(); g.arc(cq[0],cq[1],3.2,0,7); g.fill(); } });
+  // probe
+  const pd=probeAlong(k,i,a); if(pd>=0){ const q=at(pd,4*DSIDE), s=S(q[0],q[1]); g.fillStyle="#55c2ff"; g.strokeStyle="#fff"; g.lineWidth=2; g.beginPath(); g.arc(s[0],s[1],7,0,7); g.fill(); g.stroke(); }
+  // stats
+  const h=T0.h[i], el=T-M.probe_depart, sm=M.summary, tot=k?sm.probe_hold_s:sm.probe_normal_s;
+  let probe;
+  if(T<M.probe_depart) probe="waiting to start";
+  else if(pd>=0) probe=`${(pd/1000).toFixed(1)} km, ${mmss(el)} elapsed`;
+  else probe=`arrived in <b>${mmss(tot)}</b>`;
+  $("#s"+k).innerHTML=`Probe car: <b>${probe}</b><br>Stopped now: <b>${h[0]}</b> on the main road, <b>${h[1]}</b> on side streets<br>Longest side-street queue now: <b>${h[2]}</b> vehicles`;
+}
+function drawRace(){
+  const r=RC.getBoundingClientRect(); const g=RX; g.clearRect(0,0,r.width,r.height);
+  const L=M.cum[M.cum.length-1], x0=70, x1=r.width-80, X=d=>x0+(d/L)*(x1-x0), y=r.height/2+2;
+  g.strokeStyle="#2b4358"; g.lineWidth=6; g.lineCap="round"; g.beginPath(); g.moveTo(X(0),y); g.lineTo(X(L),y); g.stroke();
+  M.junctions.forEach((j,n)=>{ const held=T>=j.win[0]-6&&T<j.win[1]; g.fillStyle=held?"#3fd68a":"#4d6a82"; g.beginPath(); g.arc(X(j.along),y,held?4:2.5,0,7); g.fill(); });
+  g.font="12px sans-serif"; g.fillStyle="#8fa6b8"; g.textAlign="right"; const ends=(M.name||"").split(" to "); g.fillText(ends[0]||"start",x0-12,y+4); g.textAlign="left"; g.fillText(ends[1]||"end",x1+0,y+4);
+  const [i,a]=frameAt();
+  for(const [k,col,lab,dy] of [[0,"#f4b73f","Normal",-14],[1,"#55c2ff","Green",14]]){ const d=probeAlong(k,i,a); if(d<0) continue;
+    g.fillStyle=col; g.beginPath(); g.arc(X(d),y,7,0,7); g.fill(); g.strokeStyle="#0a141c"; g.lineWidth=2; g.stroke(); g.fillStyle=col; g.textAlign="center"; g.fillText(lab,X(d),y+dy+(dy>0?4:0)); }
+  g.textAlign="left"; g.fillStyle="#8fa6b8"; g.fillText("Probe cars on the route. Green dots are signals currently holding green.",x0,14);
+}
+function summary(){
+  const s=M.summary, f=(a)=>a.timeloss_veh_h.toFixed(0);
+  const row=(n,k)=>`<tr><td>${n}</td><td>${f(s.normal[k])}</td><td>${f(s.hold[k])}</td><td>${(s.hold[k].timeloss_veh_h-s.normal[k].timeloss_veh_h>0?"+":"")+(s.hold[k].timeloss_veh_h-s.normal[k].timeloss_veh_h).toFixed(0)}</td></tr>`;
+  const net=-(["main_nb","main_sb","cross"].reduce((t,k)=>t+s.hold[k].timeloss_veh_h-s.normal[k].timeloss_veh_h,0));
+  $("#sum").innerHTML=`<table><tr><th>Delay over the whole run, vehicle-hours</th><th>Normal</th><th>Green corridor</th><th>Change</th></tr>
+    ${row("Main road, same direction","main_nb")}${row("Main road, opposite direction","main_sb")}${row("Side streets","cross")}
+    <tr><td><b>Net for the city</b></td><td></td><td></td><td><b>${Math.abs(net).toFixed(0)} vehicle-hours ${net>=0?"saved":"lost"}</b></td></tr></table>
+    <div class="note" style="margin-top:4px">Probe car: ${mmss(s.probe_normal_s)} normal, ${mmss(s.probe_hold_s)} with the corridor. Normal flow here means every signal on its own fixed plan with no coordination, all starting together, which is a pessimistic stand-in for today and not a measurement of ${M.city||'this city'}. The SUMO road is straight with true distances. Side streets are drawn straight out from each signal, and curves, turns and pedestrians are not in it.</div>`;
+}
+
+// ------------------------------------------------------------- loop and controls
+function loop(now){
+  const dt=(now-last)/1000; last=now;
+  if(playing){ T+=dt*speed; if(T>=M.t1){T=M.t1-0.01;playing=false;$("#play").textContent="Replay";} }
+  draw(0); draw(1); drawRace();
+  $("#scrub").value=Math.round(1000*(T-M.t0)/(M.t1-M.t0)); $("#clk").textContent=mmss(T-M.open_s);
+  requestAnimationFrame(loop);
+}
+$("#spd").innerHTML=[1,2,5,10,20].map(s=>`<button class="btn sd${s===speed?" on":""}" data-s="${s}">${s}×</button>`).join(" ");
+document.querySelectorAll("#spd button").forEach(b=>b.onclick=()=>{speed=+b.dataset.s;document.querySelectorAll("#spd button").forEach(x=>x.classList.toggle("on",x===b));});
+$("#play").onclick=()=>{ if(T>=M.t1-0.5){T=M.open_s-40;} playing=!playing; $("#play").textContent=playing?"Pause":"Play"; };
+$("#scrub").oninput=e=>{T=M.t0+(+e.target.value/1000)*(M.t1-M.t0);};
+$("#camF").onclick=()=>{cam="follow";$("#camF").classList.add("on");$("#camO").classList.remove("on");};
+$("#camO").onclick=()=>{cam="all";$("#camO").classList.add("on");$("#camF").classList.remove("on");};
+$("#zin").onclick=()=>{scale=Math.min(3,scale*1.35);}; $("#zout").onclick=()=>{scale=Math.max(0.03,scale/1.35);};
+document.addEventListener("keydown",e=>{ if(e.code==="Space"){e.preventDefault();$("#play").click();} });
+boot();
+</script>
+</body>
+</html>
