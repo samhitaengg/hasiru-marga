@@ -16,7 +16,7 @@ def pack(tmp_path):
     """A scratch copy of the Bengaluru pack's city.json, so tests never edit it."""
     src = get_city()
     shutil.copy(src.root / "city.json", tmp_path / "city.json")
-    (tmp_path / "data").symlink_to(src.root / "data")
+    shutil.copytree(src.root / "data", tmp_path / "data")
     prev = get_city()
     c = set_city(load_city(tmp_path))
     yield c

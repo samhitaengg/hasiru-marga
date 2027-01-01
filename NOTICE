@@ -1,8 +1,14 @@
-Hasiru Marga, the Signal Control Plane
+Hasiru Marga — Signal Control Plane
 Copyright 2026 Samhita Engineering LLP
 
-Licensed under the Apache License, Version 2.0 (see LICENSE).
+Original project software is licensed under the Apache License, Version 2.0.
+See LICENSE for the full terms.
 
-Data in cities/bengaluru/ is derived from OpenStreetMap and is available
+OpenStreetMap-derived road and signal data in cities/bengaluru/ is available
 under the Open Database License (ODbL) 1.0.
-(c) OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+© OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+https://opendatacommons.org/licenses/odbl/1-0/
+
+See DATA_LICENSES.md for dataset scope and provenance.
+Third-party components retain their respective licenses.

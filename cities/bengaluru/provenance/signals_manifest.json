@@ -1,0 +1,33 @@
+{
+  "created_utc": "2027-01-01T05:24:32.109904+00:00",
+  "mode": "overpass_http",
+  "endpoint": "https://overpass-api.de/api/interpreter",
+  "bbox_south_west_north_east": [
+    12.8,
+    77.4,
+    13.2,
+    77.8
+  ],
+  "osm_base_timestamp": "2027-01-01T05:22:33Z",
+  "input_file": null,
+  "query_applied_by_tool": true,
+  "source": "OpenStreetMap via Overpass; offline imports require independent source verification",
+  "license": "ODbL-1.0",
+  "attribution": "© OpenStreetMap contributors",
+  "copyright_url": "https://www.openstreetmap.org/copyright",
+  "node_count": 1407,
+  "comparison": {
+    "existing_sha256": "6e83b5f7b363181124a64bece7814e82f319494e9162b8a3a50854ed50e535b4",
+    "tolerance_m": 5.0,
+    "old_only": 116,
+    "new_only": 217,
+    "matched_within_tolerance": 1140,
+    "moved": 50
+  },
+  "sha256": {
+    "overpass_raw.json": "332029dfdf0b615a3a64abbed841c81350e49de705d65c37feec978f2ab28e2b",
+    "query.overpassql": "f9cdda02d2eade166c818619d16f0023e9a8c4fbf6bf5607c6bcc52046c41a5e",
+    "signal_comparison.csv": "738aeeedea2a31f9d0a9f932458b55d18f3cfda0bffc4d003c091d4b1ce6a859",
+    "signals.geojson": "195b40baa18d8b66be0ab22b2ab1ba756bc5dcd5c5b5003fddf2d8945dc54fa3"
+  }
+}

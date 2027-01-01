@@ -77,7 +77,7 @@ def main(graphml: str, geojson: str, out_dir: str | Path) -> dict:
     names: dict[str, int] = {}
     out = {
         "nodes": [[round(nodes[n][0], 5), round(nodes[n][1], 5)] for n in used],
-        "edges": [[idx[e["u"]], idx[e["v"]], round(e["len"]),
+        "edges": [[idx[e["u"]], idx[e["v"]], round(e["len"], 3),
                    0 if "trunk" in e["hw"] else 1 if "primary" in e["hw"]
                    else 2 if "secondary" in e["hw"] else 3,
                    names.setdefault(e["name"], len(names)),

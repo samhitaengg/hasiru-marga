@@ -1,0 +1,8 @@
+{
+  "data/roads.json.gz": "cf42720688c64684786480d73164a41d7d6b1bd633f4338d2c2c5d7b0c8d1b60",
+  "data/signals.json": "3a6753436451a74f8ec79b2129a7fc476476ec74007a8168b582145e80c87bcf",
+  "legacy/signals.geojson": "d2716d0842f7d1dd726a68f946d63d71427b7a61041b96cc03890c02710c0d41",
+  "legacy/roads_blr_c1.json": "8ee6ca9fe3649d352fde27bf7578c1638c8e40f4734510aa98ff70a098c17af2",
+  "legacy/roads_blr_c2.json": "abbb1f74e31bcd967c32f2f4b60df3cba34bd50627cfe189d8b26c758896eb9c",
+  "legacy/roads_blr_c3.json": "6939063b8402c7fbfca247c960efe816ea40d6f1f53df099d165784fcf450fce"
+}

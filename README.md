@@ -1,5 +1,12 @@
 # SCCP — Signal Control Plane
 
+Bengaluru road and signal data are derived from OpenStreetMap.
+See [DATA_LICENSES.md](DATA_LICENSES.md) and
+[cities/bengaluru/provenance](cities/bengaluru/provenance) for sources,
+bounds and extraction details. Signal nodes may include pedestrian crossings.
+All traffic demand and schedules are demonstration assumptions.
+
+
 Vendor-neutral, safety-gated traffic signal coordination, open source
 (Apache-2.0). It is city-agnostic: everything about one city lives in a
 **city pack** under `cities/<id>/`, and Bengaluru ships as the worked
@@ -119,20 +126,9 @@ python sim/run_experiment.py
   opposing, AND cross-street metrics (a wave that helps the main road
   by strangling side roads is not a win).
 
-Reference result (seed 42, 75.9 s common cycle):
-
-| metric (mean/veh)     | uncoordinated | green wave | delta |
-|-----------------------|--------------:|-----------:|------:|
-| corridor travel time  |       487.0 s |    419.0 s | −14 % |
-| corridor waiting time |        74.2 s |     32.0 s | −57 % |
-| opposing time loss    |       108.0 s |     95.6 s | −11 % |
-| cross time loss       |        30.1 s |     30.3 s |  ~0 % |
-
-≈ 13 corridor vehicle-hours of delay saved per demand hour, side
-streets unharmed. A physics note that matters for corridor selection:
-an earlier run on 2.8 km-spaced junctions showed **zero** benefit —
-platoons disperse over long links, so green waves need ≲900 m spacing.
-The twin caught that; a slide deck wouldn't have.
+Results depend on the OSM snapshot and synthetic demand. Re-run
+`python sim/run_experiment.py` for the current network. Earlier benchmark
+numbers are omitted because the Bengaluru graph has been refreshed.
 
 ## Interactive simulation (`sim/run_interactive.py`)
 
@@ -246,34 +242,11 @@ would wait the full window and need their own rule; cross-street demand
 is a placeholder. Concepts 2 (ad-hoc entry plus speed advice only) and 3
 (learned corridors) are not started.
 
-### What the twin says (`python sim/run_advisor_experiment.py`)
+### Evaluate the advisor
 
-**Best start time.** Demand ramps to 2,000 veh/h and back. The twin's
-trip time ranges from 389 s (clear) to 737 s (25 minutes after the
-peak began). The advisor's prediction per slot, after calibrating two
-parameters against the twin, has a mean error of 22 s and ranks the
-slots almost exactly as the twin does (rank correlation 0.97). With
-default parameters the error is 58 s. An earlier version without
-queue memory recommended the slot right after the peak, the worst
-possible advice; the twin caught it.
-
-**Speed advice.** 64 probe cars per direction, same traffic each run:
-
-| mean per trip          | stops | zero-stop trips | drive time | fuel   |
-|------------------------|------:|----------------:|-----------:|-------:|
-| with the wave, unaided |  1.22 |            16 % |      391 s | 300 ml |
-| + advised start second |  0.77 |            36 % |      384 s | 297 ml |
-| + speed advice         |  0.42 |            72 % |      390 s | 302 ml |
-| against the wave, unaided | 3.19 |           0 % |      412 s | 315 ml |
-| + speed advice         |  0.16 |            84 % |      437 s | 329 ml |
-
-Read this straight: speed advice removes most stops, but it does not
-get anyone there sooner (against the wave it costs 6 %), and in this
-model it does not save fuel. Waiting for the advised second moves the
-wait from the red light to the doorstep (door-to-door 391 s to 398 s).
-Other traffic slows by about 3 % behind advised cars. The minutes are
-won by choosing the slot, not by the speed. Fuel uses SUMO's default
-European petrol car, not an Indian fleet or two-wheelers.
+Run `python sim/run_advisor_experiment.py` to measure the current snapshot.
+Compare door-to-door time, stops and fuel. Speed advice can move waiting
+elsewhere or delay other traffic. Fuel estimates use SUMO vehicle models.
 
 ### Placeholders in the advisor
 
@@ -282,8 +255,8 @@ European petrol car, not an Indian fleet or two-wheelers.
 - The model is calibrated against the twin, not the street.
 - One plan set runs all day, so the wave runs one way all day.
   Reversing it for the evening needs time-of-day plan switching.
-- Three of the seven signals are tagged in OSM as signalized
-  pedestrian crossings, not full junctions; all are modeled alike.
+- Signal nodes can include pedestrian crossings. The model does not
+  represent all pedestrian phases or junction movements.
 - Trips are matched to one corridor. A trip that does not use a
   managed corridor is declined, not guessed.
 - Origin and destination are set on the map or by GPS; there is no
@@ -339,29 +312,15 @@ commuter app.
 
 **Demo paths** (`ops/build.py`): Majestic to KR Puram, Marathahalli to
 Majestic, Hebbal to Silk Board, Jayanagar to Hebbal (about 9 to 16 km,
-22 to 35 signals). The schedules are invented and labelled demo.
+signal counts vary with the OSM snapshot). The schedules are invented and labelled demo.
 
 ### Checked in SUMO (`python sim/run_hold_experiment.py MAJ-KRP --main 1800`)
 
-The same 14 km, 35-signal corridor and the same window, run in SUMO with
-mixed traffic (two-wheelers, cars, autos, buses) and the hold driven
-through `SumoController.schedule_hold`. Geometry is the twin's straight
-road with true distances: no curves, no turn movements, no pedestrians.
-One 10-minute window, vehicle-hours of delay, hold minus normal:
-
-| Main-road demand | Main road (both ways) | Side streets | Net | Queue model said |
-|---|---|---|---|---|
-| 1,800 veh/h | -195 | +368 | **-174** | -573 |
-| 1,200 veh/h | -114 | +367 | **-254** | -672 |
-
-What it confirms: the hold is a net loss at these demands, and the worst
-side-street queue is about right (87 vehicles in SUMO against 82 in the
-model). What it corrects: the queue model overstates the side-street
-cost (about 2x) and understates the main-road saving, so its break-even
-point is too pessimistic. A probe vehicle holding 35 km/h took 31 min
-against 38 min normally (1,200 veh/h), so the traveler wins even when
-the city loses. Side-street demand (450 veh/h) is still a placeholder;
-the result moves with it. Results: `sim/out_hold/results_main*.json`.
+Run the current snapshot at multiple demand levels with
+`python sim/run_hold_experiment.py MAJ-KRP --main 1800` and
+`--main 1200`. Results are simulations using synthetic demand and straight
+road geometry. Compare main-road gains against side-street losses.
+The script writes sim/out_hold/results.json.
 
 **Normal flow versus green corridor, side by side:** `/compare?c=MAJ-KRP`
 (linked from the console). A browser replay of the SUMO run on the real

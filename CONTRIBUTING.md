@@ -31,3 +31,11 @@ Use a separate environment from any other project, and keep port 8100.
   the pull request of why it is still safe.
 
 By contributing you agree your work is licensed under Apache-2.0.
+
+## Developer Certificate of Origin
+
+By signing off a commit, you certify the terms of the DCO at
+https://developercertificate.org/ . Only submit work you have the right
+to contribute under Apache-2.0.
+
+Use `git commit -s -m "Describe your change"` to add your sign-off.

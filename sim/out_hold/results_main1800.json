@@ -1,13 +1,13 @@
 {
   "corridor": "MAJ-KRP",
-  "main_vph": 1800,
+  "main_vph": 1800.0,
   "cross_vph": 450,
   "normal": {
     "name": "normal",
     "probe": {
-      "duration": 2550.0,
-      "waitingTime": 426.0,
-      "timeLoss": 930.51,
+      "duration": 2615.0,
+      "waitingTime": 492.0,
+      "timeLoss": 996.36,
       "depart": 1560.0
     },
     "peak_cross_queue": {
@@ -18,7 +18,7 @@
       "8": 10,
       "10": 9,
       "12": 12,
-      "13": 10,
+      "13": 9,
       "14": 10,
       "16": 10,
       "18": 9,
@@ -28,40 +28,40 @@
       "24": 9,
       "25": 10,
       "28": 11,
-      "29": 9,
+      "29": 8,
       "33": 9,
       "35": 9,
       "1": 11,
       "9": 9,
       "15": 9,
       "17": 9,
-      "27": 12,
-      "34": 9,
-      "11": 9,
+      "27": 11,
+      "34": 10,
+      "11": 10,
       "21": 8,
       "26": 9,
-      "3": 9,
+      "3": 10,
       "6": 9,
-      "23": 10,
+      "23": 9,
       "30": 10,
       "31": 9,
       "32": 9
     },
     "main_nb": {
       "n": 2401,
-      "timeloss_veh_h": 713.0,
-      "mean_timeloss_s": 1069.0,
-      "max_wait_s": 631
+      "timeloss_veh_h": 693.9,
+      "mean_timeloss_s": 1040.3,
+      "max_wait_s": 672
     },
     "main_sb": {
       "n": 1201,
-      "timeloss_veh_h": 230.9,
-      "mean_timeloss_s": 692.1,
-      "max_wait_s": 443
+      "timeloss_veh_h": 232.7,
+      "mean_timeloss_s": 697.5,
+      "max_wait_s": 447
     },
     "cross": {
       "n": 21140,
-      "timeloss_veh_h": 201.1,
+      "timeloss_veh_h": 201.3,
       "mean_timeloss_s": 34.3,
       "max_wait_s": 50
     }
@@ -69,9 +69,9 @@
   "hold": {
     "name": "hold",
     "probe": {
-      "duration": 2191.0,
-      "waitingTime": 72.0,
-      "timeLoss": 571.49,
+      "duration": 1860.0,
+      "waitingTime": 0.0,
+      "timeLoss": 240.91,
       "depart": 1560.0
     },
     "peak_cross_queue": {
@@ -83,63 +83,63 @@
       "10": 80,
       "12": 84,
       "13": 84,
-      "14": 78,
+      "14": 81,
       "16": 78,
       "18": 80,
       "19": 77,
       "20": 81,
-      "22": 77,
+      "22": 78,
       "24": 82,
       "25": 80,
       "28": 80,
-      "29": 78,
+      "29": 79,
       "33": 84,
       "35": 81,
       "1": 80,
       "9": 78,
-      "15": 84,
+      "15": 79,
       "17": 84,
-      "27": 81,
-      "34": 85,
+      "27": 82,
+      "34": 84,
       "11": 80,
       "21": 82,
       "26": 84,
       "3": 85,
       "6": 84,
-      "23": 82,
+      "23": 80,
       "30": 82,
       "31": 87,
       "32": 84
     },
     "main_nb": {
       "n": 2401,
-      "timeloss_veh_h": 536.6,
-      "mean_timeloss_s": 804.5,
-      "max_wait_s": 501
+      "timeloss_veh_h": 522.8,
+      "mean_timeloss_s": 783.9,
+      "max_wait_s": 466
     },
     "main_sb": {
       "n": 1201,
-      "timeloss_veh_h": 212.7,
-      "mean_timeloss_s": 637.4,
-      "max_wait_s": 462
+      "timeloss_veh_h": 219.0,
+      "mean_timeloss_s": 656.5,
+      "max_wait_s": 473
     },
     "cross": {
       "n": 21140,
-      "timeloss_veh_h": 569.5,
-      "mean_timeloss_s": 97.0,
-      "max_wait_s": 653
+      "timeloss_veh_h": 568.0,
+      "mean_timeloss_s": 96.7,
+      "max_wait_s": 648
     }
   },
   "queue_model_per_window": {
-    "main_saved_veh_h": 124.6,
-    "cross_lost_veh_h": 697.1,
+    "main_saved_veh_h": 122.8,
+    "cross_lost_veh_h": 695.3,
     "net_veh_h": -572.5
   },
   "queue_model_probe": {
-    "normal_s": 1738,
+    "normal_s": 1741,
     "with_hold_s": 1464,
-    "saved_s": 274,
-    "length_m": 14232
+    "saved_s": 277,
+    "length_m": 14229
   },
   "queue_model_worst": {
     "name": "Khodays Circle",
@@ -148,11 +148,11 @@
     "clear_s": 1274
   },
   "sumo_delta_veh_h": {
-    "main_nb": -176.4,
-    "main_sb": -18.2,
-    "cross": 368.4
+    "main_nb": -171.1,
+    "main_sb": -13.7,
+    "cross": 366.7
   },
-  "sumo_net_veh_h": -173.8,
+  "sumo_net_veh_h": -181.9,
   "sumo_peak_queue_normal": 12,
   "sumo_peak_queue_hold": 87
 }
